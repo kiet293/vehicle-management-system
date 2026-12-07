@@ -44,4 +44,4 @@ management:
       show-details: always
   health:
     db:
-      enabled: false # Disabled for base skeleton so health check is UP out of the box
+      enabled: true

@@ -38,11 +38,11 @@ jobs:
           java-version: "21"
           cache: "maven"
 
-      - name: Compile Backend Services
+      - name: Test Backend Services
         run: |
           for svc in api-gateway user-service vehicle-service cost-service email-service report-service; do
-            echo "=== Compiling $svc ==="
-            mvn -B -f "$svc/backend/pom.xml" test-compile
+            echo "=== Testing $svc ==="
+            mvn -B -f "$svc/backend/pom.xml" test
           done
 
   deploy:
