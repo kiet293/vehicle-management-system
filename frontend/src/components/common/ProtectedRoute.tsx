@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -14,13 +14,21 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
   const { showToast } = useToast();
   const location = useLocation();
 
+  const isForbidden = Boolean(
+    isAuthenticated && allowedRoles && user && !allowedRoles.includes(user.role)
+  );
+
+  useEffect(() => {
+    if (isForbidden) {
+      showToast('warning', 'Bạn không có quyền truy cập vào trang này');
+    }
+  }, [isForbidden, showToast]);
+
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-    // Driver unauthorized for /users or /emails
-    showToast('warning', 'Bạn không có quyền truy cập vào trang này');
+  if (isForbidden) {
     return <Navigate to="/vehicles" replace />;
   }
 

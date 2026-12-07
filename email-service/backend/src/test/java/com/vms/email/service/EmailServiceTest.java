@@ -89,7 +89,9 @@ class EmailServiceTest {
 
         MimeMessage captured = messageCaptor.getValue();
         assertThat(captured.getFrom()).isNotNull();
-        assertThat(captured.getFrom()[0].toString()).contains("Hệ thống Quản lý Phương tiện VMS");
+        jakarta.mail.internet.InternetAddress sender =
+                (jakarta.mail.internet.InternetAddress) captured.getFrom()[0];
+        assertThat(sender.getPersonal()).isEqualTo("Hệ thống Quản lý Phương tiện VMS");
     }
 
     @Test

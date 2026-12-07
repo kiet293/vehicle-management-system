@@ -399,12 +399,12 @@ class VehicleServiceTest {
             vehicleService.assignDriver(VEHICLE_ID, buildAssignRequest());
 
             verify(emailClient, times(1))
-                    .sendAssignmentNotification("29A-888.88", "Nguyen Van An", "an@example.com");
+                    .sendAssignmentNotification("29A-888.88", 9L, "Nguyen Van An", "an@example.com");
         }
 
         @Test
-        @DisplayName("skips the email when no address is provided")
-        void skipsEmailWithoutAddress() {
+        @DisplayName("still posts in-app notification when no email address is provided")
+        void notifiesInAppWithoutEmailAddress() {
             givenVehicleExists(buildVehicle());
             AssignDriverRequest request = AssignDriverRequest.builder()
                     .driverId(9L)
@@ -413,7 +413,8 @@ class VehicleServiceTest {
 
             vehicleService.assignDriver(VEHICLE_ID, request);
 
-            verifyNoInteractions(emailClient);
+            verify(emailClient, times(1))
+                    .sendAssignmentNotification("29A-888.88", 9L, "Nguyen Van An", null);
         }
 
         @Test

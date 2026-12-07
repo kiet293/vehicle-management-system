@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -56,9 +57,12 @@ class EmailClientTest {
             ArgumentCaptor<String> urlCaptor = ArgumentCaptor.forClass(String.class);
             @SuppressWarnings("rawtypes")
             ArgumentCaptor<Map> bodyCaptor = ArgumentCaptor.forClass(Map.class);
-            verify(restTemplate).postForObject(urlCaptor.capture(), bodyCaptor.capture(), eq(Map.class));
-            assertThat(urlCaptor.getValue()).isEqualTo("http://email-service:8084/api/email/alerts/maintenance");
-            assertThat(bodyCaptor.getValue())
+            verify(restTemplate, times(2)).postForObject(urlCaptor.capture(), bodyCaptor.capture(), eq(Map.class));
+            assertThat(urlCaptor.getAllValues()).containsExactly(
+                    "http://email-service:8084/api/email/notifications/event",
+                    "http://email-service:8084/api/email/alerts/maintenance"
+            );
+            assertThat(bodyCaptor.getAllValues().get(1))
                     .containsEntry("licensePlate", "29A-888.88")
                     .containsEntry("currentOdometer", 21000)
                     .containsEntry("lastMaintenanceOdometer", 10000);
@@ -89,9 +93,12 @@ class EmailClientTest {
             ArgumentCaptor<String> urlCaptor = ArgumentCaptor.forClass(String.class);
             @SuppressWarnings("rawtypes")
             ArgumentCaptor<Map> bodyCaptor = ArgumentCaptor.forClass(Map.class);
-            verify(restTemplate).postForObject(urlCaptor.capture(), bodyCaptor.capture(), eq(Map.class));
-            assertThat(urlCaptor.getValue()).isEqualTo("http://email-service:8084/api/email/alerts/assignment");
-            assertThat(bodyCaptor.getValue())
+            verify(restTemplate, times(2)).postForObject(urlCaptor.capture(), bodyCaptor.capture(), eq(Map.class));
+            assertThat(urlCaptor.getAllValues()).containsExactly(
+                    "http://email-service:8084/api/email/notifications/event",
+                    "http://email-service:8084/api/email/alerts/assignment"
+            );
+            assertThat(bodyCaptor.getAllValues().get(1))
                     .containsEntry("licensePlate", "29A-888.88")
                     .containsEntry("driverName", "Nguyen Van An")
                     .containsEntry("driverEmail", "an@example.com");
