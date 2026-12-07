@@ -1,0 +1,19 @@
+# Production override for VPS deployment
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: prod
+      args:
+        VITE_API_BASE_URL: ""
+    ports: !override
+      - "80:80"
+    volumes: !override []
+    environment: !override []
+
+  api-gateway:
+    environment:
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
