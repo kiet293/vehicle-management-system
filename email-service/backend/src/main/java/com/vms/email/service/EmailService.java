@@ -261,7 +261,7 @@ public class EmailService {
     public EmailLog sendHighCostAlert(HighCostAlertRequest request) {
         String targetRecipient = (request.getRecipientEmail() != null && !request.getRecipientEmail().trim().isEmpty())
                 ? request.getRecipientEmail().trim()
-                : "nhuttd0105@gmail.com";
+                : "";
         String recipient = resolveRecipient(targetRecipient);
 
         String driverEmail = (request.getDriverEmail() != null && !request.getDriverEmail().trim().isEmpty())
@@ -330,15 +330,25 @@ public class EmailService {
         return emailLogRepository.findRecent(limit);
     }
 
+    private String escapeHtml(String input) {
+        if (input == null) {
+            return "";
+        }
+        return input
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
+    }
+
     /**
      * Tạo template HTML chuyên nghiệp với nhận diện thương hiệu sản phẩm
      */
     private String buildHtmlTemplate(String subject, String plainText) {
-        String formattedBody = plainText
-                .replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\n", "<br/>");
+        String safeProductName = escapeHtml(productName);
+        String safeSubject = escapeHtml(subject);
+        String formattedBody = escapeHtml(plainText).replace("\n", "<br/>");
 
         return "<!DOCTYPE html>" +
                 "<html><head><meta charset='utf-8'>" +
@@ -358,16 +368,16 @@ public class EmailService {
                 "<body>" +
                 "  <div class='container'>" +
                 "    <div class='header'>" +
-                "      <h1>" + productName + "</h1>" +
+                "      <h1>" + safeProductName + "</h1>" +
                 "      <p>Hệ thống Thông báo &amp; Giám sát Tự động Vận hành</p>" +
                 "    </div>" +
                 "    <div class='content'>" +
-                "      <div class='subject-title'>" + subject + "</div>" +
+                "      <div class='subject-title'>" + safeSubject + "</div>" +
                 "      <div class='message-box'>" + formattedBody + "</div>" +
                 "      <div class='notice'>⚡ Thư này được hệ thống gửi tự động đến tài khoản người dùng theo dõi. Bạn không cần thực hiện thêm thao tác nhập lại email.</div>" +
                 "    </div>" +
                 "    <div class='footer'>" +
-                "      <strong>" + productName + "</strong><br/>" +
+                "      <strong>" + safeProductName + "</strong><br/>" +
                 "      Email được gửi tự động từ máy chủ dịch vụ. Vui lòng không trả lời trực tiếp thư này." +
                 "    </div>" +
                 "  </div>" +

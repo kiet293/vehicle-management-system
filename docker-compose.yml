@@ -187,6 +187,7 @@ services:
       COST_SERVICE_URL: http://cost-service:8083
       EMAIL_SERVICE_URL: http://email-service:8084
       REPORT_SERVICE_URL: http://report-service:8085
+      JWT_SECRET: ${JWT_SECRET:-placeholder_jwt_secret_key_minimum_32_characters}
     depends_on:
       - user-service
       - vehicle-service
