@@ -63,11 +63,12 @@ public class UserService {
                 .fullName(request.getFullName())
                 .email(request.getEmail())
                 .phone(request.getPhone())
-                .role(request.getRole() != null ? request.getRole() : Role.DRIVER)
+                // Always assign DRIVER on public self-registration to prevent privilege escalation
+                .role(Role.DRIVER)
                 .driverLicenseNumber(request.getDriverLicenseNumber())
                 .driverLicenseClass(request.getDriverLicenseClass())
                 .build();
-        UserDTO userDTO = createUser(createReq);
+        UserDTO userDTO = createUserInternal(createReq);
         User user = userRepository.findById(userDTO.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng vừa tạo"));
         String token = jwtTokenProvider.generateToken(user);
@@ -88,7 +89,11 @@ public class UserService {
         return UserDTO.fromEntity(user);
     }
 
-    public List<UserDTO> getAllUsers(Role role, String search) {
+    public List<UserDTO> getAllUsers(Role role, String search, String tokenHeader) {
+        User caller = requireAuthenticatedCaller(tokenHeader);
+        if (caller.getRole() == Role.DRIVER && role != Role.DRIVER) {
+            throw new UnauthorizedException("Bạn không có quyền xem danh sách toàn bộ nhân viên.");
+        }
         List<User> list = userRepository.findAll();
         return list.stream()
                 .filter(u -> role == null || u.getRole() == role)
@@ -105,14 +110,17 @@ public class UserService {
                 .collect(Collectors.toList());
     }
 
-    public UserDTO getUserById(Long id) {
+    public UserDTO getUserById(Long id, String tokenHeader) {
+        User caller = requireAuthenticatedCaller(tokenHeader);
+        if (caller.getRole() == Role.DRIVER && !caller.getId().equals(id)) {
+            throw new UnauthorizedException("Bạn không có quyền xem thông tin của nhân viên khác.");
+        }
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy nhân viên với ID: " + id));
         return UserDTO.fromEntity(user);
     }
 
-    @Transactional
-    public UserDTO createUser(CreateUserRequest request) {
+    private UserDTO createUserInternal(CreateUserRequest request) {
         if (request.getUsername() == null || request.getUsername().trim().isEmpty()) {
             throw new BadRequestException("Tên đăng nhập không được để trống");
         }
@@ -157,38 +165,50 @@ public class UserService {
         return UserDTO.fromEntity(saved);
     }
 
-    public User getCallerUser(String tokenHeader) {
+    private User requireAuthenticatedCaller(String tokenHeader) {
         if (tokenHeader == null || !tokenHeader.startsWith("Bearer ")) {
-            return null;
+            throw new UnauthorizedException("Yêu cầu xác thực. Vui lòng đăng nhập lại.");
         }
-        try {
-            String token = tokenHeader.substring(7);
-            if (jwtTokenProvider.validateToken(token)) {
-                String username = jwtTokenProvider.getUsernameFromToken(token);
-                return userRepository.findByUsername(username).orElse(null);
-            }
-        } catch (Exception ignored) {}
-        return null;
+        String token = tokenHeader.substring(7);
+        if (!jwtTokenProvider.validateToken(token)) {
+            throw new UnauthorizedException("Phiên làm việc không hợp lệ hoặc đã hết hạn.");
+        }
+        String username = jwtTokenProvider.getUsernameFromToken(token);
+        User caller = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UnauthorizedException("Không tìm thấy thông tin người dùng xác thực."));
+        if (caller.getStatus() == UserStatus.LOCKED) {
+            throw new UnauthorizedException("Tài khoản của bạn đã bị khóa.");
+        }
+        return caller;
     }
 
     @Transactional
     public UserDTO createUser(CreateUserRequest request, String tokenHeader) {
-        User caller = getCallerUser(tokenHeader);
-        if (caller != null && caller.getRole() == Role.MANAGER) {
-            if (request.getRole() == Role.ADMIN) {
-                throw new BadRequestException("Người điều phối (MANAGER) chỉ có quyền tạo tài khoản Tài xế hoặc Điều phối viên, không được phép tạo Quản trị viên (ADMIN)!");
-            }
+        User caller = requireAuthenticatedCaller(tokenHeader);
+        if (caller.getRole() != Role.ADMIN && caller.getRole() != Role.MANAGER) {
+            throw new UnauthorizedException("Bạn không có quyền tạo tài khoản nhân viên.");
         }
-        return createUser(request);
+        if (caller.getRole() == Role.MANAGER && request.getRole() == Role.ADMIN) {
+            throw new BadRequestException("Người điều phối (MANAGER) chỉ có quyền tạo tài khoản Tài xế hoặc Điều phối viên, không được phép tạo Quản trị viên (ADMIN)!");
+        }
+        return createUserInternal(request);
     }
 
     @Transactional
     public UserDTO updateUser(Long id, UpdateUserRequest request, String tokenHeader) {
+        User caller = requireAuthenticatedCaller(tokenHeader);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy nhân viên với ID: " + id));
 
-        User caller = getCallerUser(tokenHeader);
-        if (caller != null && caller.getRole() == Role.MANAGER) {
+        boolean isSelf = caller.getId().equals(id);
+        if (caller.getRole() == Role.DRIVER) {
+            if (!isSelf) {
+                throw new UnauthorizedException("Bạn chỉ có quyền chỉnh sửa thông tin cá nhân của chính mình.");
+            }
+            if (request.getRole() != null && request.getRole() != user.getRole()) {
+                throw new UnauthorizedException("Bạn không có quyền thay đổi vai trò tài khoản.");
+            }
+        } else if (caller.getRole() == Role.MANAGER) {
             if (user.getRole() == Role.ADMIN) {
                 throw new BadRequestException("Người điều phối (MANAGER) không có quyền chỉnh sửa tài khoản Quản trị viên (ADMIN)!");
             }
@@ -242,20 +262,19 @@ public class UserService {
     }
 
     @Transactional
-    public UserDTO updateUser(Long id, UpdateUserRequest request) {
-        return updateUser(id, request, null);
-    }
-
-    @Transactional
     public UserDTO updateStatus(Long id, UserStatus status, String tokenHeader) {
+        User caller = requireAuthenticatedCaller(tokenHeader);
+        if (caller.getRole() != Role.ADMIN && caller.getRole() != Role.MANAGER) {
+            throw new UnauthorizedException("Bạn không có quyền thay đổi trạng thái tài khoản.");
+        }
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy nhân viên với ID: " + id));
 
-        User caller = getCallerUser(tokenHeader);
-        if (caller != null && caller.getRole() == Role.MANAGER) {
-            if (user.getRole() == Role.ADMIN) {
-                throw new BadRequestException("Người điều phối (MANAGER) không có quyền khóa hoặc mở khóa tài khoản Quản trị viên (ADMIN)!");
-            }
+        if (caller.getId().equals(id) && status == UserStatus.LOCKED) {
+            throw new BadRequestException("Bạn không thể tự khóa tài khoản của chính mình!");
+        }
+        if (caller.getRole() == Role.MANAGER && user.getRole() == Role.ADMIN) {
+            throw new BadRequestException("Người điều phối (MANAGER) không có quyền khóa hoặc mở khóa tài khoản Quản trị viên (ADMIN)!");
         }
 
         user.setStatus(status);
@@ -264,31 +283,26 @@ public class UserService {
     }
 
     @Transactional
-    public UserDTO updateStatus(Long id, UserStatus status) {
-        return updateStatus(id, status, null);
-    }
-
-    @Transactional
     public void deleteUser(Long id, String tokenHeader) {
+        User caller = requireAuthenticatedCaller(tokenHeader);
+        if (caller.getRole() != Role.ADMIN && caller.getRole() != Role.MANAGER) {
+            throw new UnauthorizedException("Bạn không có quyền xóa tài khoản nhân viên.");
+        }
+        if (caller.getId().equals(id)) {
+            throw new BadRequestException("Bạn không thể tự xóa tài khoản của chính mình!");
+        }
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy nhân viên với ID: " + id));
 
-        User caller = getCallerUser(tokenHeader);
-        if (caller != null && caller.getRole() == Role.MANAGER) {
-            if (user.getRole() == Role.ADMIN) {
-                throw new BadRequestException("Người điều phối (MANAGER) không có quyền xóa tài khoản Quản trị viên (ADMIN)!");
-            }
+        if (caller.getRole() == Role.MANAGER && user.getRole() == Role.ADMIN) {
+            throw new BadRequestException("Người điều phối (MANAGER) không có quyền xóa tài khoản Quản trị viên (ADMIN)!");
         }
 
         userRepository.deleteById(id);
     }
 
-    @Transactional
-    public void deleteUser(Long id) {
-        deleteUser(id, null);
-    }
-
-    public List<UserDTO> getAvailableDrivers() {
+    public List<UserDTO> getAvailableDrivers(String tokenHeader) {
+        requireAuthenticatedCaller(tokenHeader);
         return userRepository.findAllByRoleAndStatus(Role.DRIVER, UserStatus.ACTIVE).stream()
                 .map(UserDTO::fromEntity)
                 .collect(Collectors.toList());

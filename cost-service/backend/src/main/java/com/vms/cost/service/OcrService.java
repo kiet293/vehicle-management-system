@@ -151,6 +151,7 @@ public class OcrService {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("x-goog-api-key", apiKey);
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
 
         // Danh sách model ưu tiên thử
@@ -169,7 +170,7 @@ public class OcrService {
 
         for (String modelName : modelsToTry) {
             String apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/" + modelName
-                    + ":generateContent?key=" + apiKey;
+                    + ":generateContent";
             try {
                 log.info("Attempting Gemini OCR with model: {}", modelName);
                 jsonResponse = restTemplate.postForObject(apiUrl, entity, String.class);
@@ -327,16 +328,20 @@ public class OcrService {
             }
 
             String originalName = file.getOriginalFilename();
-            String extension = "";
+            String extension = ".jpg";
             if (originalName != null && originalName.lastIndexOf('.') != -1) {
                 extension = originalName.substring(originalName.lastIndexOf('.')).toLowerCase();
-            } else {
-                extension = ".jpg";
+            }
+            if (!java.util.Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif", ".pdf").contains(extension)) {
+                throw new BadRequestException("Định dạng file không được hỗ trợ: " + extension);
             }
 
             String cleanFileName = "receipt_" + System.currentTimeMillis() + "_"
                     + UUID.randomUUID().toString().substring(0, 8) + extension;
-            Path destination = targetDir.resolve(cleanFileName);
+            Path destination = targetDir.resolve(cleanFileName).normalize();
+            if (!destination.startsWith(targetDir)) {
+                throw new BadRequestException("Đường dẫn lưu file không hợp lệ");
+            }
 
             Files.copy(file.getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
             log.info("Saved receipt file to: {}", destination);
@@ -352,7 +357,14 @@ public class OcrService {
      */
     public Resource loadReceiptAsResource(String filename) {
         try {
-            Path filePath = Paths.get(uploadDir).toAbsolutePath().normalize().resolve(filename).normalize();
+            if (filename == null || filename.trim().isEmpty()) {
+                throw new BadRequestException("Tên file không hợp lệ");
+            }
+            Path baseDir = Paths.get(uploadDir).toAbsolutePath().normalize();
+            Path filePath = baseDir.resolve(filename).normalize();
+            if (!filePath.startsWith(baseDir) || filePath.equals(baseDir)) {
+                throw new BadRequestException("Đường dẫn file không hợp lệ: " + filename);
+            }
             Resource resource = new UrlResource(filePath.toUri());
             if (resource.exists() && resource.isReadable()) {
                 return resource;

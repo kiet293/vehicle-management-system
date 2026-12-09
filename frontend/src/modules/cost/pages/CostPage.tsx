@@ -37,6 +37,7 @@ export const CostPage: React.FC = () => {
   const [costs, setCosts] = useState<Cost[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [myVehicleIds, setMyVehicleIds] = useState<number[]>([]);
+  const [vehiclesLoaded, setVehiclesLoaded] = useState(!isDriver);
   const [isLoading, setIsLoading] = useState(true);
 
   // Filters
@@ -88,6 +89,8 @@ export const CostPage: React.FC = () => {
     } catch {
       setVehicles([]);
       setMyVehicleIds([]);
+    } finally {
+      setVehiclesLoaded(true);
     }
   };
 
@@ -116,11 +119,12 @@ export const CostPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (isDriver && !vehiclesLoaded) return;
     const timer = setTimeout(() => {
       fetchCosts();
     }, 300);
     return () => clearTimeout(timer);
-  }, [search, selectedVehicleId, selectedCostType, fromDate, toDate, myVehicleIds]);
+  }, [search, selectedVehicleId, selectedCostType, fromDate, toDate, myVehicleIds, vehiclesLoaded]);
 
   // Live Currency Masking
   const formatLiveCurrency = (val: string): string => {
@@ -274,7 +278,7 @@ export const CostPage: React.FC = () => {
       if (amt > 5000000) {
         showToast(
           'warning',
-          `⚠️ Khoản chi ${created.amount.toLocaleString('vi-VN')} ₫ vượt 5.000.000 ₫: Đã tự động gửi email cảnh báo từ tài xế (${user?.fullName || 'Tài xế'} - ${user?.email || 'driver'}) tới Quản lý (nhuttd0105@gmail.com)!`,
+          `⚠️ Khoản chi ${created.amount.toLocaleString('vi-VN')} ₫ vượt 5.000.000 ₫: Đã tự động gửi email cảnh báo từ tài xế (${user?.fullName || 'Tài xế'} - ${user?.email || 'driver'}) tới Quản lý!`,
           6500
         );
       } else {

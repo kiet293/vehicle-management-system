@@ -24,14 +24,17 @@ public class UserController {
     @GetMapping
     public ResponseEntity<ApiResponse<List<UserDTO>>> getAllUsers(
             @RequestParam(required = false) Role role,
-            @RequestParam(required = false) String search) {
-        List<UserDTO> users = userService.getAllUsers(role, search);
+            @RequestParam(required = false) String search,
+            @RequestHeader(value = "Authorization", required = false) String tokenHeader) {
+        List<UserDTO> users = userService.getAllUsers(role, search, tokenHeader);
         return ResponseEntity.ok(ApiResponse.success(users));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<UserDTO>> getUserById(@PathVariable Long id) {
-        UserDTO user = userService.getUserById(id);
+    public ResponseEntity<ApiResponse<UserDTO>> getUserById(
+            @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String tokenHeader) {
+        UserDTO user = userService.getUserById(id, tokenHeader);
         return ResponseEntity.ok(ApiResponse.success(user));
     }
 
@@ -74,8 +77,9 @@ public class UserController {
     }
 
     @GetMapping({"/drivers/available", "/drivers"})
-    public ResponseEntity<ApiResponse<List<UserDTO>>> getAvailableDrivers() {
-        List<UserDTO> drivers = userService.getAvailableDrivers();
+    public ResponseEntity<ApiResponse<List<UserDTO>>> getAvailableDrivers(
+            @RequestHeader(value = "Authorization", required = false) String tokenHeader) {
+        List<UserDTO> drivers = userService.getAvailableDrivers(tokenHeader);
         return ResponseEntity.ok(ApiResponse.success(drivers));
     }
 }

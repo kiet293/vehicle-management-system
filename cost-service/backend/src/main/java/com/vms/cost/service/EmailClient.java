@@ -21,7 +21,7 @@ public class EmailClient {
     @Value("${services.email-service-url:http://localhost:8084}")
     private String emailServiceUrl;
 
-    @Value("${app.manager.email:nhuttd0105@gmail.com}")
+    @Value("${app.manager.email:}")
     private String managerEmail;
 
     @Async
@@ -35,7 +35,7 @@ public class EmailClient {
             body.put("driverName", driverName != null ? driverName : "N/A");
             body.put("driverEmail", driverEmail != null ? driverEmail : "");
             body.put("description", description != null ? description : "");
-            body.put("recipientEmail", managerEmail != null && !managerEmail.trim().isEmpty() ? managerEmail.trim() : "nhuttd0105@gmail.com");
+            body.put("recipientEmail", managerEmail != null ? managerEmail.trim() : "");
             restTemplate.postForObject(url, body, Map.class);
             log.info("Triggered high-cost alert for vehicle: {} (amount: {} VND) from driver: {} ({}) to manager: {}",
                     licensePlate, amount, driverName, driverEmail, managerEmail);

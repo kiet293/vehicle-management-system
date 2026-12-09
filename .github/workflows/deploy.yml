@@ -1,43 +1,102 @@
-name: Deploy to AWS EC2
+name: CI/CD - Build & Deploy to VPS
 
 on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
 
 jobs:
-  deploy:
+  ci:
+    name: Build & Verify
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy to EC2
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Frontend Typecheck & Production Build
+        working-directory: frontend
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm run build
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Test Backend Services
+        run: |
+          for svc in api-gateway user-service vehicle-service cost-service email-service report-service; do
+            echo "=== Testing $svc ==="
+            mvn -B -f "$svc/backend/pom.xml" test
+          done
+
+  deploy:
+    name: Deploy to VPS
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via SSH to VPS
         env:
-          EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USER: ${{ secrets.EC2_USER }}
-          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST || secrets.EC2_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER || secrets.EC2_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY || secrets.EC2_SSH_KEY }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_APP_DIR: ${{ secrets.VPS_APP_DIR || '~/vehicle-management-system' }}
 
         run: |
+          set -e
+
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$VPS_SSH_KEY" ]; then
+            echo "::error::Missing required GitHub Secrets (VPS_HOST, VPS_USER, or VPS_SSH_KEY)."
+            exit 1
+          fi
+
           mkdir -p ~/.ssh
+          trap 'rm -f ~/.ssh/vps_key' EXIT
 
-          echo "$EC2_SSH_KEY" > ~/.ssh/ec2_key
-          chmod 600 ~/.ssh/ec2_key
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/vps_key
+          chmod 600 ~/.ssh/vps_key
 
-          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+          echo "Scanning SSH host key for $VPS_HOST:$VPS_PORT..."
+          if ! ssh-keyscan -p "$VPS_PORT" -T 10 -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/tmp/keyscan.err || [ ! -s ~/.ssh/known_hosts ]; then
+            echo "::error::Cannot reach SSH port $VPS_PORT on VPS_HOST. Check VPS firewall/UFW and IP."
+            cat /tmp/keyscan.err || true
+            exit 1
+          fi
 
-          ssh -i ~/.ssh/ec2_key "$EC2_USER@$EC2_HOST" << 'EOF'
+          echo "Connecting via SSH and deploying to $VPS_APP_DIR..."
+          ssh -i ~/.ssh/vps_key -p "$VPS_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "$VPS_USER@$VPS_HOST" bash -s -- "$VPS_APP_DIR" << 'EOF'
             set -e
+            APP_DIR="$1"
+            eval cd "$APP_DIR"
 
-            cd ~/vehicle-management-system
-
-            echo "Pull latest code..."
+            echo "Pull latest code from main..."
             git fetch origin
             git reset --hard origin/main
 
-            echo "Build and restart Docker containers..."
-            docker compose up -d --build
+            echo "Build and restart production Docker containers..."
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans
 
-            echo "Deployment completed."
-            docker compose ps
+            echo "Cleaning up dangling Docker images..."
+            docker image prune -f
+
+            echo "Container status:"
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
           EOF
-
-          rm -f ~/.ssh/ec2_key

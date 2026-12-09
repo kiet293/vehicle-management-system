@@ -241,10 +241,11 @@ public class ReportService {
 
     public List<TopVehicleDTO> getTopVehicles(Integer limit, Integer targetYear) {
         int max = (limit != null && limit > 0) ? limit : 5;
+        int year = targetYear != null ? targetYear : LocalDate.now().getYear();
         List<TopVehicleDTO> result = new ArrayList<>();
 
         try {
-            String costUrl = costServiceUrl + "/api/costs";
+            String costUrl = costServiceUrl + "/api/costs?fromDate=" + year + "-01-01&toDate=" + year + "-12-31";
             ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
                     costUrl,
                     HttpMethod.GET,
