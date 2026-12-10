@@ -33,6 +33,6 @@ services:
       args:
         VITE_API_BASE_URL: ""
     ports: !override
-      - "80:80"
+      - "${FRONTEND_PORT:-80}:80"
     volumes: !override []
     environment: !override []
