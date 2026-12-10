@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Sidebar } from '../components/common/Sidebar';
 import { Navbar } from '../components/common/Navbar';
@@ -14,6 +14,12 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const [isOpenMobile, setIsOpenMobile] = useState<boolean>(false);
   const location = useLocation();
   const currentPath = location.pathname;
+  const contentColumnRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    contentColumnRef.current?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [location.pathname, location.search]);
 
   const toggleCollapse = () => {
     setIsCollapsed((prev) => {
@@ -104,7 +110,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         onCloseMobile={() => setIsOpenMobile(false)}
       />
 
-      <div className="vms-content-column">
+      <div ref={contentColumnRef} className="vms-content-column">
         <Navbar
           onToggleSidebar={handleToggleSidebar}
           isSidebarCollapsed={isCollapsed}

@@ -107,6 +107,6 @@ USE cost_db;
 
 INSERT INTO costs (vehicle_id, vehicle_plate, driver_id, driver_name, cost_type, amount, odometer_at_cost, cost_date, description, receipt_image_url, created_at, updated_at)
 VALUES
-  (2, '30H-123.45', @driver_binh_id, 'Phạm Hoàng Bình', 'MAINTENANCE', 4850000.00, 39200, CURDATE(), 'Sửa chữa và thay thế cụm má phanh ABS khẩn cấp tại Gara Ford', 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?w=800&auto=format&fit=crop&q=60', NOW(), NOW()),
-  (5, '30E-777.77', @driver_tuan_id, 'Hoàng Văn Tuấn', 'MAINTENANCE', 3200000.00, 12000, CURDATE(), 'Kiểm tra phần mềm và bảo dưỡng module sạc pin VinFast 3S', 'https://images.unsplash.com/photo-1554415707-9e4466bfe0dc?w=800&auto=format&fit=crop&q=60', NOW(), NOW())
+  (2, '30H-123.45', @driver_binh_id, 'Phạm Hoàng Bình', 'MAINTENANCE', 4850000.00, 39200, CURDATE(), 'Sửa chữa và thay thế cụm má phanh ABS khẩn cấp tại Gara Ford', '/sample-receipts/maintenance-garage.svg', NOW(), NOW()),
+  (5, '30E-777.77', @driver_tuan_id, 'Hoàng Văn Tuấn', 'MAINTENANCE', 3200000.00, 12000, CURDATE(), 'Kiểm tra phần mềm và bảo dưỡng module sạc pin VinFast 3S', '/sample-receipts/fuel-petrolimex.svg', NOW(), NOW())
 ON DUPLICATE KEY UPDATE amount = VALUES(amount);

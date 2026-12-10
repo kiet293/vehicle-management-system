@@ -89,6 +89,12 @@
   --border-modal: rgba(226, 232, 240, 0.9);
 }
 
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -147,7 +153,7 @@ body::before {
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-color);
   border-radius: 16px;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .glass-panel:hover {
@@ -486,6 +492,14 @@ body::before {
   vertical-align: middle;
 }
 
+.data-table-compact th {
+  padding: 0.75rem 0.65rem;
+}
+
+.data-table-compact td {
+  padding: 0.75rem 0.65rem;
+}
+
 .data-table tr:last-child td {
   border-bottom: none;
 }
@@ -664,8 +678,14 @@ body::before {
 
 .responsive-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.125rem;
+}
+
+@media screen and (max-width: 1120px) {
+  .responsive-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .responsive-card-grid {

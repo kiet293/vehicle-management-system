@@ -194,15 +194,15 @@ export const EmailPage: React.FC = () => {
         />
       ) : (
         <div className="data-table-container">
-          <table className="data-table">
+          <table className="data-table data-table-compact" style={{ tableLayout: 'fixed', width: '100%' }}>
             <thead>
               <tr>
-                <th style={{ width: '160px' }}>Thời gian gửi</th>
-                <th>Người nhận</th>
-                <th>Phân loại</th>
-                <th>Tiêu đề &amp; Nội dung cảnh báo</th>
-                <th style={{ textAlign: 'center', width: '150px' }}>Trạng thái</th>
-                <th style={{ textAlign: 'right', width: '100px' }}>Hành động</th>
+                <th style={{ width: '128px' }}>Thời gian</th>
+                <th style={{ width: '180px' }}>Người nhận</th>
+                <th style={{ width: '142px' }}>Phân loại</th>
+                <th>Tiêu đề &amp; Nội dung</th>
+                <th style={{ textAlign: 'center', width: '128px' }}>Trạng thái</th>
+                <th style={{ textAlign: 'right', width: '96px', whiteSpace: 'nowrap' }}>Hành động</th>
               </tr>
             </thead>
             <tbody>
@@ -212,32 +212,58 @@ export const EmailPage: React.FC = () => {
                   style={{ cursor: 'pointer' }}
                   onClick={() => setSelectedLog(log)}
                 >
-                  <td className="mono" style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Clock size={12} />
-                      {new Date(log.sentAt).toLocaleString('vi-VN')}
+                  <td className="mono" style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '4px', lineHeight: 1.35 }}>
+                      <Clock size={12} style={{ marginTop: '2px', flexShrink: 0 }} />
+                      <span>{new Date(log.sentAt).toLocaleString('vi-VN')}</span>
                     </div>
                   </td>
-                  <td className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 600 }}>
-                    <div>{log.recipient}</div>
+                  <td className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 600, fontSize: '0.8rem' }}>
+                    <div
+                      title={log.recipient}
+                      style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                    >
+                      {log.recipient}
+                    </div>
                     {log.sender && (
-                      <div style={{ fontSize: '0.6875rem', color: 'var(--accent-amber)', fontWeight: 400, marginTop: '2px' }}>
+                      <div
+                        title={log.sender}
+                        style={{
+                          fontSize: '0.6875rem',
+                          color: 'var(--accent-amber)',
+                          fontWeight: 400,
+                          marginTop: '2px',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
                         Từ: {log.sender}
                       </div>
                     )}
                   </td>
                   <td>{getTypeBadge(log.type)}</td>
-                  <td>
-                    <div style={{ fontWeight: 600, color: 'var(--text-main)', fontSize: '0.875rem' }}>
+                  <td style={{ overflow: 'hidden' }}>
+                    <div
+                      title={log.subject}
+                      style={{
+                        fontWeight: 600,
+                        color: 'var(--text-main)',
+                        fontSize: '0.84rem',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
                       {log.subject}
                     </div>
                     <div
+                      title={log.content}
                       style={{
                         fontSize: '0.75rem',
                         color: 'var(--text-muted)',
                         marginTop: '3px',
                         lineHeight: 1.4,
-                        maxWidth: '520px',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                         whiteSpace: 'nowrap',
@@ -249,7 +275,7 @@ export const EmailPage: React.FC = () => {
                   <td style={{ textAlign: 'center' }}>
                     {getStatusBadge(log.status)}
                   </td>
-                  <td style={{ textAlign: 'right' }}>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -258,6 +284,7 @@ export const EmailPage: React.FC = () => {
                         setSelectedLog(log);
                       }}
                       title="Xem chi tiết nội dung email"
+                      style={{ padding: '0.35rem 0.6rem' }}
                     >
                       <Eye size={12} /> Chi tiết
                     </button>

@@ -54,6 +54,19 @@ export const ProfilePage: React.FC = () => {
   const [assignedVehicles, setAssignedVehicles] = useState<Vehicle[]>([]);
   const [totalFleetCount, setTotalFleetCount] = useState<number>(0);
   const [isLoadingVehicles, setIsLoadingVehicles] = useState(false);
+  const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);
+
+  const handleRefreshProfile = async () => {
+    setIsRefreshingProfile(true);
+    try {
+      await refreshUser();
+      showToast('success', 'Đã đồng bộ lại thông tin hồ sơ mới nhất');
+    } catch {
+      showToast('error', 'Không thể đồng bộ lại thông tin tài khoản');
+    } finally {
+      setIsRefreshingProfile(false);
+    }
+  };
 
   // Keep state synced with current user
   useEffect(() => {
@@ -204,7 +217,7 @@ export const ProfilePage: React.FC = () => {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(300px, 340px) 1fr',
+          gridTemplateColumns: 'minmax(270px, 300px) minmax(0, 1fr)',
           gap: '1.5rem',
           alignItems: 'start',
         }}
@@ -392,92 +405,117 @@ export const ProfilePage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              flexWrap: 'wrap',
               borderBottom: '1px solid var(--border-color)',
               background: 'rgba(0, 0, 0, 0.02)',
               padding: '0.5rem 1rem 0',
-              gap: '0.75rem',
+              gap: '0.5rem',
             }}
           >
-            <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', flex: 1 }}>
+            <div
+              role="tablist"
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '0.25rem',
+                flex: '1 1 auto',
+                minWidth: 0,
+              }}
+            >
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'info'}
                 onClick={() => setActiveTab('info')}
                 style={{
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.5rem',
-                  padding: '0.875rem 1.25rem',
-                  fontSize: '0.875rem',
+                  gap: '0.4rem',
+                  padding: '0.75rem 0.9rem',
+                  marginBottom: '-1px',
+                  fontSize: '0.84rem',
                   fontWeight: activeTab === 'info' ? 700 : 500,
                   color: activeTab === 'info' ? 'var(--accent-blue)' : 'var(--text-dim)',
                   background: 'transparent',
                   border: 'none',
                   borderBottom: activeTab === 'info' ? '2.5px solid var(--accent-blue)' : '2.5px solid transparent',
                   cursor: 'pointer',
-                  transition: 'all 0.2s ease',
+                  transition: 'color 0.15s ease, border-color 0.15s ease',
                   whiteSpace: 'nowrap',
                 }}
               >
-                <User size={16} /> Thông tin cá nhân
+                <User size={15} /> Thông tin cá nhân
               </button>
 
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'security'}
                 onClick={() => setActiveTab('security')}
                 style={{
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.5rem',
-                  padding: '0.875rem 1.25rem',
-                  fontSize: '0.875rem',
+                  gap: '0.4rem',
+                  padding: '0.75rem 0.9rem',
+                  marginBottom: '-1px',
+                  fontSize: '0.84rem',
                   fontWeight: activeTab === 'security' ? 700 : 500,
                   color: activeTab === 'security' ? 'var(--accent-blue)' : 'var(--text-dim)',
                   background: 'transparent',
                   border: 'none',
                   borderBottom: activeTab === 'security' ? '2.5px solid var(--accent-blue)' : '2.5px solid transparent',
                   cursor: 'pointer',
-                  transition: 'all 0.2s ease',
+                  transition: 'color 0.15s ease, border-color 0.15s ease',
                   whiteSpace: 'nowrap',
                 }}
               >
-                <Key size={16} /> Đổi mật khẩu
+                <Key size={15} /> Đổi mật khẩu
               </button>
 
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'vehicles'}
                 onClick={() => setActiveTab('vehicles')}
                 style={{
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.5rem',
-                  padding: '0.875rem 1.25rem',
-                  fontSize: '0.875rem',
+                  gap: '0.4rem',
+                  padding: '0.75rem 0.9rem',
+                  marginBottom: '-1px',
+                  fontSize: '0.84rem',
                   fontWeight: activeTab === 'vehicles' ? 700 : 500,
                   color: activeTab === 'vehicles' ? 'var(--accent-blue)' : 'var(--text-dim)',
                   background: 'transparent',
                   border: 'none',
                   borderBottom: activeTab === 'vehicles' ? '2.5px solid var(--accent-blue)' : '2.5px solid transparent',
                   cursor: 'pointer',
-                  transition: 'all 0.2s ease',
+                  transition: 'color 0.15s ease, border-color 0.15s ease',
                   whiteSpace: 'nowrap',
                 }}
               >
-                <Car size={16} /> {user.role === 'DRIVER' ? 'Phương tiện phụ trách' : 'Tổng quan quyền hạn'}
+                <Car size={15} /> {user.role === 'DRIVER' ? 'Phương tiện phụ trách' : 'Tổng quan quyền hạn'}
               </button>
             </div>
 
             <button
-              onClick={() => refreshUser()}
+              type="button"
+              onClick={handleRefreshProfile}
+              disabled={isRefreshingProfile}
               className="btn btn-secondary btn-sm"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.4rem',
-                fontSize: '0.8125rem',
-                padding: '0.4rem 0.85rem',
+                fontSize: '0.8rem',
+                padding: '0.375rem 0.75rem',
                 marginBottom: '0.5rem',
                 flexShrink: 0,
+                marginLeft: 'auto',
               }}
               title="Đồng bộ lại thông tin từ hệ thống"
             >
-              <RefreshCw size={14} /> Làm mới
+              <RefreshCw size={14} className={isRefreshingProfile ? 'spin' : ''} /> Làm mới
             </button>
           </div>
 

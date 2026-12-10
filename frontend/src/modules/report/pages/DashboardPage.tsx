@@ -137,29 +137,30 @@ export const DashboardPage: React.FC = () => {
       {/* 4 Metric KPI Cards */}
       <div className="responsive-kpi-grid">
         {/* Card 1: Total Vehicles */}
-        <div className="glass-panel" style={{ padding: '1.5rem', position: 'relative', overflow: 'hidden' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
+        <div className="glass-panel" style={{ padding: '1.25rem', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+            <div style={{ minWidth: 0 }}>
               <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)' }}>
                 Tổng quy mô đội xe
               </span>
-              <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.375rem' }}>
+              <div style={{ fontSize: 'clamp(1.45rem, 1.9vw, 2rem)', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.375rem' }}>
                 {isLoading ? <Skeleton width="80px" height="36px" /> : `${summary?.totalVehicles || 0} xe`}
               </div>
             </div>
             <div
               style={{
-                width: '44px',
-                height: '44px',
+                width: '40px',
+                height: '40px',
                 borderRadius: '12px',
                 background: 'rgba(59, 130, 246, 0.15)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: 'var(--accent-blue)',
+                flexShrink: 0,
               }}
             >
-              <Car size={22} />
+              <Car size={20} />
             </div>
           </div>
           <div style={{ marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--accent-emerald)', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -169,29 +170,30 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Card 2: In-Use Vehicles */}
-        <div className="glass-panel" style={{ padding: '1.5rem', position: 'relative', overflow: 'hidden' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
+        <div className="glass-panel" style={{ padding: '1.25rem', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+            <div style={{ minWidth: 0 }}>
               <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)' }}>
                 Xe đang thực hiện chuyến
               </span>
-              <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--accent-cyan)', marginTop: '0.375rem' }}>
+              <div style={{ fontSize: 'clamp(1.45rem, 1.9vw, 2rem)', fontWeight: 800, color: 'var(--accent-cyan)', marginTop: '0.375rem' }}>
                 {isLoading ? <Skeleton width="80px" height="36px" /> : `${summary?.inUseVehicles || 0} xe`}
               </div>
             </div>
             <div
               style={{
-                width: '44px',
-                height: '44px',
+                width: '40px',
+                height: '40px',
                 borderRadius: '12px',
                 background: 'rgba(6, 182, 212, 0.15)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: 'var(--accent-cyan)',
+                flexShrink: 0,
               }}
             >
-              <Clock size={22} />
+              <Clock size={20} />
             </div>
           </div>
           <div style={{ marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -204,7 +206,7 @@ export const DashboardPage: React.FC = () => {
           href="/vehicles?status=MAINTENANCE"
           className="glass-panel"
           style={{
-            padding: '1.5rem',
+            padding: '1.25rem',
             position: 'relative',
             overflow: 'hidden',
             textDecoration: 'none',
@@ -213,31 +215,32 @@ export const DashboardPage: React.FC = () => {
           }}
           title="Bấm để xem danh sách xe đang bảo dưỡng"
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+            <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)' }}>
                   Xe đang bảo dưỡng
                 </span>
                 <ArrowUpRight size={14} color="var(--accent-amber)" />
               </div>
-              <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--accent-amber)', marginTop: '0.375rem' }}>
+              <div style={{ fontSize: 'clamp(1.45rem, 1.9vw, 2rem)', fontWeight: 800, color: 'var(--accent-amber)', marginTop: '0.375rem' }}>
                 {isLoading ? <Skeleton width="80px" height="36px" /> : `${summary?.maintenanceVehicles || 0} xe`}
               </div>
             </div>
             <div
               style={{
-                width: '44px',
-                height: '44px',
+                width: '40px',
+                height: '40px',
                 borderRadius: '12px',
                 background: 'rgba(245, 158, 11, 0.15)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: 'var(--accent-amber)',
+                flexShrink: 0,
               }}
             >
-              <Wrench size={22} />
+              <Wrench size={20} />
             </div>
           </div>
           <div style={{ marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--accent-amber)' }}>
@@ -246,15 +249,24 @@ export const DashboardPage: React.FC = () => {
         </a>
 
         {/* Card 4: Total Cost This Month */}
-        <div className="glass-panel" style={{ padding: '1.5rem', position: 'relative', overflow: 'hidden' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
+        <div className="glass-panel" style={{ padding: '1.25rem', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+            <div style={{ minWidth: 0 }}>
               <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)' }}>
                 Chi phí phát sinh tháng này
               </span>
-              <div className="mono" style={{ fontSize: '1.625rem', fontWeight: 800, color: 'var(--accent-emerald)', marginTop: '0.375rem' }}>
+              <div
+                className="mono"
+                style={{
+                  fontSize: 'clamp(1.125rem, 1.45vw, 1.5rem)',
+                  fontWeight: 800,
+                  color: 'var(--accent-emerald)',
+                  marginTop: '0.375rem',
+                  whiteSpace: 'nowrap',
+                }}
+              >
                 {isLoading ? (
-                  <Skeleton width="130px" height="36px" />
+                  <Skeleton width="120px" height="32px" />
                 ) : (
                   `${Number(summary?.currentMonthCost || 0).toLocaleString('vi-VN')} ₫`
                 )}
@@ -262,17 +274,18 @@ export const DashboardPage: React.FC = () => {
             </div>
             <div
               style={{
-                width: '44px',
-                height: '44px',
+                width: '40px',
+                height: '40px',
                 borderRadius: '12px',
                 background: 'rgba(16, 185, 129, 0.15)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: 'var(--accent-emerald)',
+                flexShrink: 0,
               }}
             >
-              <DollarSign size={22} />
+              <DollarSign size={20} />
             </div>
           </div>
           <div style={{ marginTop: '0.75rem', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px' }}>

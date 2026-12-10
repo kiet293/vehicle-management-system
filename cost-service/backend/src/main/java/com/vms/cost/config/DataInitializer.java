@@ -37,7 +37,7 @@ public class DataInitializer implements CommandLineRunner {
                     .odometerAtCost(14500)
                     .costDate(now.minusDays(2))
                     .description("Đổ đầy bình xăng RON 95 Petrolimex số 3")
-                    .receiptImageUrl("https://images.unsplash.com/photo-1554415707-9e4466bfe0dc?w=800&auto=format&fit=crop&q=60")
+                    .receiptImageUrl("/sample-receipts/fuel-petrolimex.svg")
                     .build();
 
             Cost c2 = Cost.builder()
@@ -62,7 +62,7 @@ public class DataInitializer implements CommandLineRunner {
                     .odometerAtCost(60000)
                     .costDate(now.minusDays(10))
                     .description("Bảo dưỡng mốc 60.000 km: Thay 4 lốp xe Bridgestone và dầu nhớt máy")
-                    .receiptImageUrl("https://images.unsplash.com/photo-1486006920555-c77dce18193b?w=800&auto=format&fit=crop&q=60")
+                    .receiptImageUrl("/sample-receipts/maintenance-garage.svg")
                     .build();
 
             Cost c4 = Cost.builder()
@@ -128,6 +128,28 @@ public class DataInitializer implements CommandLineRunner {
 
             costRepository.saveAll(List.of(c1, c2, c3, c4, c5, c6, c7, c8));
             log.info("Successfully seeded 8 initial cost records.");
+        } else {
+            migrateBrokenSampleReceipts();
+        }
+    }
+
+    private void migrateBrokenSampleReceipts() {
+        List<Cost> allCosts = costRepository.findAll();
+        boolean updated = false;
+        for (Cost cost : allCosts) {
+            String url = cost.getReceiptImageUrl();
+            if (url == null) continue;
+            if (url.contains("photo-1554415707-9e4466bfe0dc")) {
+                cost.setReceiptImageUrl("/sample-receipts/fuel-petrolimex.svg");
+                updated = true;
+            } else if (url.contains("photo-1486006920555-c77dce18193b")) {
+                cost.setReceiptImageUrl("/sample-receipts/maintenance-garage.svg");
+                updated = true;
+            }
+        }
+        if (updated) {
+            costRepository.saveAll(allCosts);
+            log.info("Migrated legacy broken Unsplash sample receipt URLs to local static receipts.");
         }
     }
 }
