@@ -18,6 +18,11 @@ spring:
       ddl-auto: update
     show-sql: false
     open-in-view: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
 
 services:
   vehicle-service-url: ${VEHICLE_SERVICE_URL:http://localhost:8082}
@@ -34,3 +39,5 @@ management:
   health:
     db:
       enabled: true
+    redis:
+      enabled: false

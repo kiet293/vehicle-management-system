@@ -4,6 +4,7 @@ import com.vms.report.dto.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +30,7 @@ public class ReportService {
     @Value("${services.cost-service-url:http://localhost:8083}")
     private String costServiceUrl;
 
+    @Cacheable(value = "summary", key = "(#targetYear ?: 'curr') + ':' + (#targetMonth ?: 'curr')")
     public ReportSummaryDTO getSummary(Integer targetYear, Integer targetMonth) {
         int year = targetYear != null ? targetYear : LocalDate.now().getYear();
         int month = targetMonth != null ? targetMonth : LocalDate.now().getMonthValue();
@@ -111,6 +113,7 @@ public class ReportService {
                 .build();
     }
 
+    @Cacheable(value = "monthly-trends", key = "#targetYear ?: 'curr'")
     public List<MonthlyTrendDTO> getMonthlyTrends(Integer targetYear) {
         int year = targetYear != null ? targetYear : LocalDate.now().getYear();
         List<MonthlyTrendDTO> trends = new ArrayList<>();
@@ -166,6 +169,7 @@ public class ReportService {
         return trends;
     }
 
+    @Cacheable(value = "cost-by-type", key = "#targetYear ?: 'curr'")
     public List<CostByTypeDTO> getCostByType(Integer targetYear) {
         int year = targetYear != null ? targetYear : LocalDate.now().getYear();
         Map<String, BigDecimal> byType = new LinkedHashMap<>();
@@ -239,6 +243,7 @@ public class ReportService {
         return list;
     }
 
+    @Cacheable(value = "top-vehicles", key = "(#limit ?: 5) + ':' + (#targetYear ?: 'curr')")
     public List<TopVehicleDTO> getTopVehicles(Integer limit, Integer targetYear) {
         int max = (limit != null && limit > 0) ? limit : 5;
         int year = targetYear != null ? targetYear : LocalDate.now().getYear();

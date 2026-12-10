@@ -37,6 +37,23 @@ services:
       start_period: 20s
 
   # =========================================================================
+  # NoSQL Key-Value Cache: Redis 7 (Internal only - accelerates Report Service)
+  # =========================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: vms-redis
+    restart: unless-stopped
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru
+    networks:
+      - vehicle-management-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # =========================================================================
   # Backend Microservice: User Service (Port 8081)
   # =========================================================================
   user-service:
@@ -182,8 +199,12 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-vms_password}
       VEHICLE_SERVICE_URL: http://vehicle-service:8082
       COST_SERVICE_URL: http://cost-service:8083
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
     depends_on:
       mysql:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       vehicle-service:
         condition: service_started
