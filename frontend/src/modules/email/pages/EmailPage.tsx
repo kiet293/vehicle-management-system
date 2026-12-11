@@ -4,6 +4,7 @@ import { EmailLog, EmailType } from '../../../types';
 import { useToast } from '../../../context/ToastContext';
 import { TableSkeleton } from '../../../components/common/Skeleton';
 import { EmptyState } from '../../../components/common/EmptyState';
+import { Pagination, usePagination } from '../../../components/common/Pagination';
 import { EmailLogDetailModal } from '../components/EmailLogDetailModal';
 import { EmailStatsCards } from '../components/EmailStatsCards';
 import {
@@ -100,6 +101,12 @@ export const EmailPage: React.FC = () => {
     return matchSearch && matchType;
   });
 
+  const emailPagination = usePagination(filteredLogs, 10);
+
+  useEffect(() => {
+    emailPagination.setCurrentPage(1);
+  }, [searchTerm, typeFilter, filterDays]);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       {/* Top Action Bar */}
@@ -193,6 +200,7 @@ export const EmailPage: React.FC = () => {
           onAction={fetchLogs}
         />
       ) : (
+        <>
         <div className="data-table-container">
           <table className="data-table">
             <thead>
@@ -206,7 +214,7 @@ export const EmailPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredLogs.map((log) => (
+              {emailPagination.paginatedItems.map((log) => (
                 <tr
                   key={log.id}
                   style={{ cursor: 'pointer' }}
@@ -267,6 +275,16 @@ export const EmailPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={emailPagination.currentPage}
+          totalPages={emailPagination.totalPages}
+          totalItems={emailPagination.totalItems}
+          pageSize={emailPagination.pageSize}
+          onPageChange={emailPagination.setCurrentPage}
+          onPageSizeChange={emailPagination.setPageSize}
+          itemLabel="nhật ký email"
+        />
+        </>
       )}
 
       {/* Log Detail Modal */}

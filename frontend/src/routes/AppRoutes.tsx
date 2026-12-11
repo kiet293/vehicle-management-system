@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { LoginPage } from '../modules/user/pages/LoginPage';
 import { DashboardPage } from '../modules/report/pages/DashboardPage';
 import { VehiclePage } from '../modules/vehicle/pages/VehiclePage';
+import { TripsPage } from '../modules/vehicle/pages/TripsPage';
+import { MaintenancePage } from '../modules/vehicle/pages/MaintenancePage';
 import { CostPage } from '../modules/cost/pages/CostPage';
 import { UserPage } from '../modules/user/pages/UserPage';
 import { ProfilePage } from '../modules/user/pages/ProfilePage';
@@ -38,6 +40,30 @@ export const AppRoutes: React.FC = () => {
             <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER', 'DRIVER']}>
               <MainLayout>
                 <VehiclePage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Trips & Schedule: All roles */}
+        <Route
+          path="/trips"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER', 'DRIVER']}>
+              <MainLayout>
+                <TripsPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Maintenance & Servicing: Admin and Manager only */}
+        <Route
+          path="/maintenance"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER']}>
+              <MainLayout>
+                <MaintenancePage />
               </MainLayout>
             </ProtectedRoute>
           }

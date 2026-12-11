@@ -57,16 +57,20 @@ public class UserService {
         if (request.getPassword() == null || request.getPassword().trim().length() < 6) {
             throw new BadRequestException("Mật khẩu phải có tối thiểu 6 ký tự");
         }
+        // Allow self-registration as DRIVER or MANAGER; block ADMIN to prevent privilege escalation
+        Role requestedRole = request.getRole() != null ? request.getRole() : Role.DRIVER;
+        if (requestedRole == Role.ADMIN) {
+            throw new BadRequestException("Không thể tự đăng ký tài khoản Quản trị viên (ADMIN)");
+        }
         CreateUserRequest createReq = CreateUserRequest.builder()
                 .username(request.getUsername())
                 .password(request.getPassword())
                 .fullName(request.getFullName())
                 .email(request.getEmail())
                 .phone(request.getPhone())
-                // Always assign DRIVER on public self-registration to prevent privilege escalation
-                .role(Role.DRIVER)
-                .driverLicenseNumber(request.getDriverLicenseNumber())
-                .driverLicenseClass(request.getDriverLicenseClass())
+                .role(requestedRole)
+                .driverLicenseNumber(requestedRole == Role.DRIVER ? request.getDriverLicenseNumber() : null)
+                .driverLicenseClass(requestedRole == Role.DRIVER ? request.getDriverLicenseClass() : null)
                 .build();
         UserDTO userDTO = createUserInternal(createReq);
         User user = userRepository.findById(userDTO.getId())
@@ -156,7 +160,7 @@ public class UserService {
                 .email(request.getEmail().trim())
                 .phone(request.getPhone() != null ? request.getPhone().trim() : "")
                 .role(request.getRole() != null ? request.getRole() : Role.DRIVER)
-                .driverLicenseNumber(request.getDriverLicenseNumber())
+                .driverLicenseNumber(request.getRole() == Role.DRIVER ? request.getDriverLicenseNumber() : null)
                 .driverLicenseClass(request.getRole() == Role.DRIVER ? request.getDriverLicenseClass() : null)
                 .status(UserStatus.ACTIVE)
                 .build();
