@@ -6,12 +6,14 @@ networks:
 volumes:
   mysql_data:
     driver: local
+  mysql_slave_data:
+    driver: local
   cost_uploads:
     driver: local
 
 services:
   # =========================================================================
-  # Database Service: MySQL 8.0
+  # Database Service: MySQL 8.0 Master (GTID Replication)
   # Automatically initializes 4 logical databases: user_db, vehicle_db, cost_db, report_db
   # =========================================================================
   mysql:
@@ -22,10 +24,13 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
       MYSQL_USER: ${DB_USERNAME:-vms_user}
       MYSQL_PASSWORD: ${DB_PASSWORD:-vms_password}
+      MYSQL_REPL_USER: ${MYSQL_REPL_USER:-repl_user}
+      MYSQL_REPL_PASSWORD: ${MYSQL_REPL_PASSWORD:-repl_password}
     ports:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+      - ./mysql/master/my.cnf:/etc/mysql/conf.d/master.cnf:ro
       - ./mysql/init:/docker-entrypoint-initdb.d:ro
     networks:
       - vehicle-management-network
@@ -34,7 +39,35 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      start_period: 25s
+
+  # =========================================================================
+  # Database Service: MySQL 8.0 Slave / Replica (Read-Only, GTID Replication)
+  # =========================================================================
+  mysql-slave:
+    image: mysql:8.0
+    container_name: vms-mysql-slave
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_USER: ${DB_USERNAME:-vms_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-vms_password}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_slave_data:/var/lib/mysql
+      - ./mysql/slave/my.cnf:/etc/mysql/conf.d/slave.cnf:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - vehicle-management-network
+    healthcheck:
+      test: [ "CMD-SHELL", "mysqladmin ping -h localhost -uroot -p${MYSQL_ROOT_PASSWORD:-rootpassword} || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
 
   # =========================================================================
   # NoSQL Key-Value Cache: Redis 7 (Internal only - accelerates Report Service)
