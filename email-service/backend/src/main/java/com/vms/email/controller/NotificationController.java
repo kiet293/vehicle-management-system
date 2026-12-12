@@ -4,6 +4,7 @@ import com.vms.email.common.ApiResponse;
 import com.vms.email.dto.NotificationEventRequest;
 import com.vms.email.entity.Notification;
 import com.vms.email.service.NotificationService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,23 @@ public class NotificationController {
 
     private final NotificationService notificationService;
 
+    private Long scopedUserId(HttpServletRequest request, Long requestedUserId) {
+        return "DRIVER".equals(request.getAttribute("emailUserRole"))
+                ? (Long) request.getAttribute("emailUserId")
+                : requestedUserId;
+    }
+
+    private String scopedEmail(HttpServletRequest request, String requestedEmail) {
+        return "DRIVER".equals(request.getAttribute("emailUserRole"))
+                ? (String) request.getAttribute("emailUserEmail")
+                : requestedEmail;
+    }
+
+    private String scopedRole(HttpServletRequest request, String requestedRole) {
+        Object verified = request.getAttribute("emailUserRole");
+        return "DRIVER".equals(verified) ? "DRIVER" : (requestedRole != null ? requestedRole : (verified != null ? verified.toString() : "DRIVER"));
+    }
+
     /**
      * Lấy danh sách thông báo của người dùng theo ID, Email, Role
      */
@@ -25,8 +43,12 @@ public class NotificationController {
     public ResponseEntity<ApiResponse<List<Notification>>> getNotifications(
             @RequestParam(required = false) Long userId,
             @RequestParam(required = false) String email,
-            @RequestParam(required = false, defaultValue = "DRIVER") String role) {
-        List<Notification> list = notificationService.getUserNotifications(userId, email, role);
+            @RequestParam(required = false, defaultValue = "DRIVER") String role,
+            HttpServletRequest request) {
+        List<Notification> list = notificationService.getUserNotifications(
+                scopedUserId(request, userId),
+                scopedEmail(request, email),
+                scopedRole(request, role));
         return ResponseEntity.ok(ApiResponse.success(list));
     }
 
@@ -56,8 +78,12 @@ public class NotificationController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> markAllAsRead(
             @RequestParam(required = false) Long userId,
             @RequestParam(required = false) String email,
-            @RequestParam(required = false, defaultValue = "DRIVER") String role) {
-        int count = notificationService.markAllAsRead(userId, email, role);
+            @RequestParam(required = false, defaultValue = "DRIVER") String role,
+            HttpServletRequest request) {
+        int count = notificationService.markAllAsRead(
+                scopedUserId(request, userId),
+                scopedEmail(request, email),
+                scopedRole(request, role));
         return ResponseEntity.ok(ApiResponse.success("Đã đánh dấu đã đọc toàn bộ " + count + " thông báo",
                 Map.of("updatedCount", count)));
     }
@@ -78,8 +104,12 @@ public class NotificationController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> clearAll(
             @RequestParam(required = false) Long userId,
             @RequestParam(required = false) String email,
-            @RequestParam(required = false, defaultValue = "DRIVER") String role) {
-        int count = notificationService.deleteAll(userId, email, role);
+            @RequestParam(required = false, defaultValue = "DRIVER") String role,
+            HttpServletRequest request) {
+        int count = notificationService.deleteAll(
+                scopedUserId(request, userId),
+                scopedEmail(request, email),
+                scopedRole(request, role));
         return ResponseEntity.ok(ApiResponse.success("Đã xóa toàn bộ " + count + " thông báo",
                 Map.of("deletedCount", count)));
     }

@@ -114,8 +114,11 @@ public class VehicleController {
     @RequestMapping(value = "/{id}/status", method = {RequestMethod.PUT, RequestMethod.PATCH})
     public ResponseEntity<ApiResponse<VehicleDTO>> updateStatus(
             @PathVariable Long id,
-            @RequestHeader(value = "X-User-Role", required = false) String role,
+            @RequestHeader(value = "X-User-Role", required = false) String headerRole,
+            jakarta.servlet.http.HttpServletRequest httpRequest,
             @Valid @RequestBody UpdateVehicleStatusRequest request) {
+        Object verifiedRole = httpRequest.getAttribute("vehicleUserRole");
+        String role = verifiedRole != null ? verifiedRole.toString() : headerRole;
         if (!"ADMIN".equals(role) && !"MANAGER".equals(role)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(ApiResponse.error("Chỉ quản trị viên hoặc quản lý được cập nhật trạng thái xe"));

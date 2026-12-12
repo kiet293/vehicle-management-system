@@ -27,7 +27,7 @@ services:
       MYSQL_REPL_USER: ${MYSQL_REPL_USER:-repl_user}
       MYSQL_REPL_PASSWORD: ${MYSQL_REPL_PASSWORD:-repl_password}
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./mysql/master/my.cnf:/etc/mysql/conf.d/master.cnf:ro
@@ -53,7 +53,7 @@ services:
       MYSQL_USER: ${DB_USERNAME:-vms_user}
       MYSQL_PASSWORD: ${DB_PASSWORD:-vms_password}
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     volumes:
       - mysql_slave_data:/var/lib/mysql
       - ./mysql/slave/my.cnf:/etc/mysql/conf.d/slave.cnf:ro
@@ -95,8 +95,8 @@ services:
       dockerfile: Dockerfile
     container_name: vms-user-service
     restart: unless-stopped
-    ports:
-      - "8081:8081"
+    expose:
+      - "8081"
     environment:
       SERVER_PORT: 8081
       DB_HOST: mysql
@@ -126,8 +126,8 @@ services:
       dockerfile: Dockerfile
     container_name: vms-vehicle-service
     restart: unless-stopped
-    ports:
-      - "8082:8082"
+    expose:
+      - "8082"
     environment:
       SERVER_PORT: 8082
       DB_HOST: mysql
@@ -135,6 +135,7 @@ services:
       DB_NAME: vehicle_db
       DB_USERNAME: ${DB_USERNAME:-vms_user}
       DB_PASSWORD: ${DB_PASSWORD:-vms_password}
+      JWT_SECRET: ${JWT_SECRET:-placeholder_jwt_secret_key_minimum_32_characters}
       EMAIL_SERVICE_URL: http://email-service:8084
     depends_on:
       mysql:
@@ -157,8 +158,8 @@ services:
       dockerfile: Dockerfile
     container_name: vms-cost-service
     restart: unless-stopped
-    ports:
-      - "8083:8083"
+    expose:
+      - "8083"
     environment:
       SERVER_PORT: 8083
       DB_HOST: mysql
@@ -193,8 +194,8 @@ services:
       dockerfile: Dockerfile
     container_name: vms-email-service
     restart: unless-stopped
-    ports:
-      - "8084:8084"
+    expose:
+      - "8084"
     environment:
       SERVER_PORT: 8084
       DB_HOST: mysql
@@ -202,6 +203,7 @@ services:
       DB_NAME: email_db
       DB_USERNAME: ${DB_USERNAME:-vms_user}
       DB_PASSWORD: ${DB_PASSWORD:-vms_password}
+      JWT_SECRET: ${JWT_SECRET:-placeholder_jwt_secret_key_minimum_32_characters}
       MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-placeholder_email@example.com}
@@ -230,8 +232,8 @@ services:
       dockerfile: Dockerfile
     container_name: vms-report-service
     restart: unless-stopped
-    ports:
-      - "8085:8085"
+    expose:
+      - "8085"
     environment:
       SERVER_PORT: 8085
       DB_HOST: mysql
@@ -239,6 +241,7 @@ services:
       DB_NAME: report_db
       DB_USERNAME: ${DB_USERNAME:-vms_user}
       DB_PASSWORD: ${DB_PASSWORD:-vms_password}
+      JWT_SECRET: ${JWT_SECRET:-placeholder_jwt_secret_key_minimum_32_characters}
       VEHICLE_SERVICE_URL: http://vehicle-service:8082
       COST_SERVICE_URL: http://cost-service:8083
       REDIS_HOST: redis

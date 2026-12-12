@@ -41,7 +41,9 @@ public class CostAuthFilter extends OncePerRequestFilter {
             request.setAttribute("costUserName", claims.get("fullName", String.class));
             request.setAttribute("costUserEmail", claims.get("email", String.class));
         } catch (Exception ex) {
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"success\":false,\"message\":\"Phiên làm việc không hợp lệ hoặc đã hết hạn.\"}");
             return;
         }
         chain.doFilter(request, response);

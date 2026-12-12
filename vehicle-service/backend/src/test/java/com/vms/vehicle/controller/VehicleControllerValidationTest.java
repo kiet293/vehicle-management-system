@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * payloads into HTTP 400 with the standard {@code ApiResponse} error envelope
  * instead of leaking a 500.
  */
-@WebMvcTest(VehicleController.class)
+@WebMvcTest(value = VehicleController.class, properties = "app.auth.enabled=false")
 @DisplayName("VehicleController validation")
 class VehicleControllerValidationTest {
 

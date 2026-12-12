@@ -19,6 +19,10 @@ spring:
 services:
   email-service-url: http://localhost:1
 
+app:
+  auth:
+    enabled: false
+
 management:
   health:
     db:
