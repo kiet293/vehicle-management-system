@@ -459,16 +459,16 @@ export const CostPage: React.FC = () => {
           <table className="data-table">
             <thead>
               <tr>
-                <th style={{ width: '56px', textAlign: 'center' }}>STT</th>
-                <th style={{ width: '112px' }}>Mã GD</th>
-                <th style={{ width: '110px' }}>Ngày chi</th>
-                <th>Phương tiện</th>
-                <th>Khoản mục</th>
-                <th>Số tiền</th>
-                <th>Km lúc chi</th>
-                <th>Người kê khai & Đơn vị</th>
-                <th>Hóa đơn</th>
-                <th style={{ textAlign: 'right' }}>Thao tác</th>
+                <th style={{ width: '56px', textAlign: 'center', whiteSpace: 'nowrap' }}>STT</th>
+                <th style={{ width: '108px', whiteSpace: 'nowrap' }}>Mã GD</th>
+                <th style={{ width: '110px', whiteSpace: 'nowrap' }}>Ngày chi</th>
+                <th style={{ whiteSpace: 'nowrap' }}>Phương tiện</th>
+                <th style={{ whiteSpace: 'nowrap' }}>Khoản mục</th>
+                <th style={{ textAlign: 'right', whiteSpace: 'nowrap', minWidth: '165px' }}>Số tiền</th>
+                <th style={{ textAlign: 'right', whiteSpace: 'nowrap', paddingLeft: '1.25rem' }}>Km lúc chi</th>
+                <th>Người kê khai &amp; Đơn vị</th>
+                <th style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>Hóa đơn</th>
+                <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -480,14 +480,23 @@ export const CostPage: React.FC = () => {
                   <td className="mono" style={{ fontWeight: 700, color: 'var(--accent-blue)', whiteSpace: 'nowrap' }}>
                     GD-{String(c.id).padStart(4, '0')}
                   </td>
-                  <td className="mono" style={{ color: 'var(--text-muted)' }}>
+                  <td className="mono" style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                     {new Date(c.costDate).toLocaleDateString('vi-VN')}
                   </td>
-                  <td className="mono" style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>
+                  <td className="mono" style={{ fontWeight: 700, color: 'var(--accent-cyan)', whiteSpace: 'nowrap' }}>
                     {c.vehiclePlate}
                   </td>
-                  <td>{getCostTypeBadge(c.costType)}</td>
-                  <td className="mono" style={{ fontWeight: 700, color: Number(c.amount) > 5000000 ? 'var(--accent-rose)' : 'var(--accent-emerald)', fontSize: '0.9375rem' }}>
+                  <td style={{ whiteSpace: 'nowrap' }}>{getCostTypeBadge(c.costType)}</td>
+                  <td
+                    className="mono"
+                    style={{
+                      textAlign: 'right',
+                      whiteSpace: 'nowrap',
+                      fontWeight: 700,
+                      color: Number(c.amount) > 5000000 ? 'var(--accent-rose)' : 'var(--accent-emerald)',
+                      fontSize: '0.9375rem',
+                    }}
+                  >
                     <div>{Number(c.amount).toLocaleString('vi-VN')} ₫</div>
                     {Number(c.amount) > 5000000 && (
                       <span
@@ -509,7 +518,7 @@ export const CostPage: React.FC = () => {
                       </span>
                     )}
                   </td>
-                  <td className="mono" style={{ color: 'var(--text-dim)' }}>
+                  <td className="mono" style={{ color: 'var(--text-dim)', textAlign: 'right', whiteSpace: 'nowrap', paddingLeft: '1.25rem' }}>
                     {c.odometerAtCost ? `${c.odometerAtCost.toLocaleString('vi-VN')} km` : '—'}
                   </td>
                   <td>
@@ -532,7 +541,7 @@ export const CostPage: React.FC = () => {
                       </div>
                     )}
                   </td>
-                  <td>
+                  <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                     {c.receiptImageUrl ? (
                       <button
                         onClick={() => setPreviewImage(c.receiptImageUrl || null)}
@@ -563,13 +572,43 @@ export const CostPage: React.FC = () => {
             {/* Dynamic Table Footer Summary */}
             <tfoot>
               <tr>
-                <td colSpan={5} style={{ textAlign: 'right', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
+                <td
+                  colSpan={5}
+                  style={{
+                    textAlign: 'right',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    fontSize: '0.8125rem',
+                    color: 'var(--text-muted)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   Tổng cộng chi phí ({costs.length} phiếu):
                 </td>
-                <td className="mono" style={{ fontSize: '1.125rem', fontWeight: 800, color: 'var(--accent-blue)' }}>
+                <td
+                  className="mono"
+                  style={{
+                    textAlign: 'right',
+                    fontSize: '1.0625rem',
+                    fontWeight: 800,
+                    color: 'var(--accent-blue)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   {filteredTotal.toLocaleString('vi-VN')} ₫
                 </td>
-                <td colSpan={4} />
+                <td
+                  colSpan={4}
+                  style={{
+                    textAlign: 'right',
+                    fontSize: '0.75rem',
+                    fontWeight: 500,
+                    color: 'var(--text-dim)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Trang {costPagination.currentPage}/{costPagination.totalPages}
+                </td>
               </tr>
             </tfoot>
           </table>
