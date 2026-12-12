@@ -5,6 +5,13 @@ import { costService } from '../../cost/services/costService';
 import { vehicleService } from '../../vehicle/services/vehicleService';
 import { userService } from '../../user/services/userService';
 import {
+  MAINTENANCE_INTERVAL_KM,
+  MAINTENANCE_WARNING_KM,
+  getKmSinceLastMaintenance,
+  isMaintenanceDue,
+  isMaintenanceDueSoon,
+} from '../../vehicle/utils/vehicleFormat';
+import {
   ReportSummary,
   MonthlyTrend,
   CostByType,
@@ -493,10 +500,14 @@ export const DashboardPage: React.FC = () => {
     return vehicles
       .filter((v) => v.status !== 'DECOMMISSIONED')
       .map((v) => {
-        const sinceMaint = Math.max(0, v.currentOdometer - v.lastMaintenanceOdometer);
+        const sinceMaint = getKmSinceLastMaintenance(v);
         return { vehicle: v, sinceMaint };
       })
-      .filter((item) => item.vehicle.status === 'MAINTENANCE' || item.vehicle.maintenanceDue || item.sinceMaint >= 3500)
+      .filter((item) =>
+        item.vehicle.status === 'MAINTENANCE' ||
+        item.vehicle.maintenanceDue ||
+        item.sinceMaint >= MAINTENANCE_WARNING_KM
+      )
       .sort((a, b) => b.sinceMaint - a.sinceMaint);
   }, [vehicles]);
 
@@ -1512,7 +1523,14 @@ export const DashboardPage: React.FC = () => {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
               {maintenanceReminders.slice(0, 5).map(({ vehicle: v, sinceMaint }) => {
-                const isOverdue = v.status === 'MAINTENANCE' || v.maintenanceDue || sinceMaint >= 5000;
+                const isInMaintenance = v.status === 'MAINTENANCE';
+                const isDue = isMaintenanceDue(v);
+                const isDueSoon = !isInMaintenance && isMaintenanceDueSoon(v);
+                const attentionColor = isDue
+                  ? 'var(--accent-rose)'
+                  : isDueSoon || isInMaintenance
+                  ? 'var(--accent-amber)'
+                  : 'var(--accent-blue)';
                 return (
                   <div
                     key={v.id}
@@ -1520,8 +1538,16 @@ export const DashboardPage: React.FC = () => {
                     style={{
                       padding: '0.75rem 0.875rem',
                       borderRadius: '10px',
-                      border: isOverdue ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid var(--border-color)',
-                      background: isOverdue ? 'rgba(245, 158, 11, 0.06)' : 'var(--bg-table-th)',
+                      border: isDue
+                        ? '1px solid rgba(244, 63, 94, 0.35)'
+                        : isDueSoon || isInMaintenance
+                        ? '1px solid rgba(245, 158, 11, 0.35)'
+                        : '1px solid var(--border-color)',
+                      background: isDue
+                        ? 'rgba(244, 63, 94, 0.06)'
+                        : isDueSoon || isInMaintenance
+                        ? 'rgba(245, 158, 11, 0.06)'
+                        : 'var(--bg-table-th)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -1532,7 +1558,7 @@ export const DashboardPage: React.FC = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', minWidth: 0 }}>
                       <AlertTriangle
                         size={16}
-                        color={isOverdue ? 'var(--accent-amber)' : 'var(--accent-blue)'}
+                        color={attentionColor}
                         style={{ flexShrink: 0 }}
                       />
                       <div style={{ minWidth: 0 }}>
@@ -1540,12 +1566,12 @@ export const DashboardPage: React.FC = () => {
                           <span className="mono">{v.licensePlate}</span> • {v.brand} {v.model}
                         </div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-                          Đã chạy {sinceMaint.toLocaleString('vi-VN')} / 5.000 km
+                          Đã chạy {sinceMaint.toLocaleString('vi-VN')} / {MAINTENANCE_INTERVAL_KM.toLocaleString('vi-VN')} km
                         </div>
                       </div>
                     </div>
-                    <span className={`badge ${v.status === 'MAINTENANCE' ? 'badge-warning' : isOverdue ? 'badge-danger' : 'badge-info'}`}>
-                      {v.status === 'MAINTENANCE' ? 'Tại xưởng' : isOverdue ? 'Đến hạn' : 'Sắp đến hạn'}
+                    <span className={`badge ${isInMaintenance ? 'badge-warning' : isDue ? 'badge-danger' : isDueSoon ? 'badge-warning' : 'badge-info'}`}>
+                      {isInMaintenance ? 'Đang bảo dưỡng' : isDue ? 'Đến hạn' : isDueSoon ? 'Sắp đến hạn' : 'Theo dõi'}
                     </span>
                   </div>
                 );

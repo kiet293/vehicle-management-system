@@ -57,6 +57,7 @@ export interface Vehicle {
   assignedDriverName?: string;
   imageUrl?: string;
   maintenanceDue: boolean;
+  maintenancePeriods?: { startedOn: string; completedOn: string | null }[];
   createdAt?: string;
   updatedAt?: string;
 }

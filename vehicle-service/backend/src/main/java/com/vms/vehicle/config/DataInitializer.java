@@ -1,5 +1,6 @@
 package com.vms.vehicle.config;
 
+import com.vms.vehicle.entity.MaintenancePeriod;
 import com.vms.vehicle.entity.Vehicle;
 import com.vms.vehicle.entity.VehicleStatus;
 import com.vms.vehicle.entity.VehicleType;
@@ -10,6 +11,8 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 @Component
 @RequiredArgsConstructor
@@ -19,6 +22,7 @@ public class DataInitializer implements CommandLineRunner {
     private final VehicleRepository vehicleRepository;
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public void run(String... args) {
         if (vehicleRepository.count() == 0) {
             log.info("Initializing default vehicles in vehicle_db...");
@@ -92,6 +96,13 @@ public class DataInitializer implements CommandLineRunner {
 
             vehicleRepository.saveAll(List.of(v1, v2, v3, v4, v5));
             log.info("Successfully seeded 5 initial vehicles.");
+        }
+        // Existing vehicles have no recorded start date. Track them from the first observed day.
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        for (Vehicle vehicle : vehicleRepository.findAllByStatus(VehicleStatus.MAINTENANCE)) {
+            if (vehicle.getMaintenancePeriods().isEmpty()) {
+                vehicle.getMaintenancePeriods().add(new MaintenancePeriod(today));
+            }
         }
     }
 }

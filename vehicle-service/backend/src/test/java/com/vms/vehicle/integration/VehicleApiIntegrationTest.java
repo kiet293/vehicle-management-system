@@ -208,6 +208,7 @@ class VehicleApiIntegrationTest {
             Long maintenance = createVehicle("29B-456.78", "Ford", "Transit", 15000);
 
             mockMvc.perform(put("/api/vehicles/{id}/status", maintenance)
+                            .header("X-User-Role", "MANAGER")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"status\": \"MAINTENANCE\"}"))
                     .andExpect(status().isOk());
@@ -456,6 +457,7 @@ class VehicleApiIntegrationTest {
                     .andExpect(jsonPath("$.data.status").value("MAINTENANCE"));
 
             mockMvc.perform(put("/api/vehicles/{id}/status", id)
+                            .header("X-User-Role", "MANAGER")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"status\": \"AVAILABLE\"}"))
                     .andExpect(status().isOk())

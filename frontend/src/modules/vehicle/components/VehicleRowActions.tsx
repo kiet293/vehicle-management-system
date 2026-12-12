@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, Edit, Eye, History, Send, Trash2, Wrench } from 'lucide-react';
 import { Vehicle } from '../../../types';
+import { isMaintenanceDue } from '../utils/vehicleFormat';
 
 interface VehicleRowActionsProps {
   vehicle: Vehicle;
@@ -28,7 +29,7 @@ export const VehicleRowActions: React.FC<VehicleRowActionsProps> = ({
   onViewTrips,
 }) => (
   <>
-    {vehicle.status === 'AVAILABLE' && !isDriver && (
+    {vehicle.status === 'AVAILABLE' && !isDriver && !isMaintenanceDue(vehicle) && (
       <button
         onClick={() => onAssign(vehicle)}
         className="btn btn-primary btn-sm"

@@ -39,3 +39,22 @@ export const FALLBACK_VEHICLE_IMAGE =
   'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&auto=format&fit=crop&q=60';
 
 export const MAINTENANCE_INTERVAL_KM = 5000;
+export const MAINTENANCE_WARNING_PERCENT = 75;
+export const MAINTENANCE_WARNING_KM = Math.ceil(
+  (MAINTENANCE_INTERVAL_KM * MAINTENANCE_WARNING_PERCENT) / 100,
+);
+
+type MaintenanceOdometer = {
+  currentOdometer: number;
+  lastMaintenanceOdometer: number;
+  maintenanceDue?: boolean;
+};
+
+export const getKmSinceLastMaintenance = (vehicle: MaintenanceOdometer): number =>
+  Math.max(0, vehicle.currentOdometer - vehicle.lastMaintenanceOdometer);
+
+export const isMaintenanceDue = (vehicle: MaintenanceOdometer): boolean =>
+  Boolean(vehicle.maintenanceDue) || getKmSinceLastMaintenance(vehicle) >= MAINTENANCE_INTERVAL_KM;
+
+export const isMaintenanceDueSoon = (vehicle: MaintenanceOdometer): boolean =>
+  !isMaintenanceDue(vehicle) && getKmSinceLastMaintenance(vehicle) >= MAINTENANCE_WARNING_KM;

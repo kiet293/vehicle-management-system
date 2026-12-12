@@ -5,7 +5,11 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "vehicles")
@@ -15,6 +19,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class Vehicle {
+
+    public static final int MAINTENANCE_INTERVAL_KM = 5_000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -68,4 +74,30 @@ public class Vehicle {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "vehicle_maintenance_periods", joinColumns = @JoinColumn(name = "vehicle_id"))
+    @OrderColumn(name = "period_index")
+    @org.hibernate.annotations.Fetch(org.hibernate.annotations.FetchMode.SUBSELECT)
+    @Builder.Default
+    private List<MaintenancePeriod> maintenancePeriods = new ArrayList<>();
+
+    public void setStatus(VehicleStatus next) {
+        if (status == next) return;
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        if (next == VehicleStatus.MAINTENANCE) {
+            maintenancePeriods.add(new MaintenancePeriod(today));
+        } else if (status == VehicleStatus.MAINTENANCE && !maintenancePeriods.isEmpty()) {
+            maintenancePeriods.getLast().complete(today);
+        }
+        status = next;
+    }
+
+    public int getKmSinceLastMaintenance() {
+        return currentOdometer - lastMaintenanceOdometer;
+    }
+
+    public boolean isMaintenanceDue() {
+        return getKmSinceLastMaintenance() >= MAINTENANCE_INTERVAL_KM;
+    }
 }
