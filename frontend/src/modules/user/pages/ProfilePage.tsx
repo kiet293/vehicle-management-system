@@ -23,7 +23,6 @@ import {
   Truck,
   UserCheck,
   ArrowRight,
-  ShieldCheck,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -360,31 +359,6 @@ export const ProfilePage: React.FC = () => {
                   </div>
                 </div>
               )}
-            </div>
-          </div>
-
-          {/* Quick Security Badge Card */}
-          <div
-            style={{
-              background: 'var(--bg-card)',
-              borderRadius: '16px',
-              border: '1px solid var(--border-color)',
-              padding: '1.25rem',
-              boxShadow: '0 4px 15px rgba(0, 0, 0, 0.04)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', marginBottom: '0.75rem' }}>
-              <ShieldCheck size={18} style={{ color: '#10b981' }} />
-              <div style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--text-main)' }}>
-                Tình trạng bảo mật
-              </div>
-            </div>
-            <div style={{ fontSize: '0.8125rem', color: 'var(--text-dim)', lineHeight: 1.5, marginBottom: '0.85rem' }}>
-              Tài khoản được mã hóa một chiều qua thuật toán BCrypt và phân quyền JWT theo tiêu chuẩn an ninh hệ thống.
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-              <span>ID Tài khoản: <strong>#{user.id}</strong></span>
-              <span style={{ color: 'var(--accent-blue)', fontWeight: 600 }}>Phiên đăng nhập an toàn</span>
             </div>
           </div>
         </div>
