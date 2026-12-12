@@ -24,6 +24,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDateTime;
@@ -36,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -745,25 +747,28 @@ class VehicleServiceTest {
         @Test
         @DisplayName("delegates filtering to the repository specification")
         void usesSpecification() {
-            when(vehicleRepository.findAll(any(Specification.class))).thenReturn(List.of(buildVehicle()));
+            when(vehicleRepository.findAll(any(Specification.class), any(Sort.class)))
+                    .thenReturn(List.of(buildVehicle()));
 
             vehicleService.getAllVehicles(VehicleStatus.AVAILABLE, "Toyota", "29A", null);
 
-            verify(vehicleRepository).findAll(any(Specification.class));
+            verify(vehicleRepository).findAll(any(Specification.class), eq(Sort.by(Sort.Direction.DESC, "id")));
         }
 
         @Test
-        @DisplayName("sorts by id descending")
+        @DisplayName("sorts by id descending via repository Sort")
         void sortsByIdDescending() {
-            Vehicle v1 = buildVehicle();
-            Vehicle v2 = buildVehicle();
-            v2.setId(2L);
             Vehicle v3 = buildVehicle();
             v3.setId(3L);
-            when(vehicleRepository.findAll(any(Specification.class))).thenReturn(List.of(v1, v2, v3));
+            Vehicle v2 = buildVehicle();
+            v2.setId(2L);
+            Vehicle v1 = buildVehicle();
+            when(vehicleRepository.findAll(any(Specification.class), any(Sort.class)))
+                    .thenReturn(List.of(v3, v2, v1));
 
             List<VehicleDTO> result = vehicleService.getAllVehicles(null, null, null, null);
 
+            verify(vehicleRepository).findAll(any(Specification.class), eq(Sort.by(Sort.Direction.DESC, "id")));
             assertThat(result).extracting(VehicleDTO::getId).containsExactly(3L, 2L, 1L);
         }
 
@@ -773,18 +778,19 @@ class VehicleServiceTest {
             Vehicle due = buildVehicle(VehicleStatus.AVAILABLE, 15000, 10000);
             due.setId(2L);
             Vehicle notDue = buildVehicle(VehicleStatus.AVAILABLE, 14999, 10000);
-            when(vehicleRepository.findAll(any(Specification.class))).thenReturn(List.of(due, notDue));
+            when(vehicleRepository.findAll(any(Specification.class), any(Sort.class)))
+                    .thenReturn(List.of(due, notDue));
 
             List<VehicleDTO> result = vehicleService.getAllVehicles(null, null, null, null);
 
-            // Sorted by id descending: due (id 2) first, then notDue (id 1)
             assertThat(result).extracting(VehicleDTO::isMaintenanceDue).containsExactly(true, false);
         }
 
         @Test
         @DisplayName("returns an empty list when nothing matches")
         void returnsEmptyList() {
-            when(vehicleRepository.findAll(any(Specification.class))).thenReturn(List.of());
+            when(vehicleRepository.findAll(any(Specification.class), any(Sort.class)))
+                    .thenReturn(List.of());
 
             assertThat(vehicleService.getAllVehicles(VehicleStatus.IN_USE, "Ferrari", "zzz", null)).isEmpty();
         }

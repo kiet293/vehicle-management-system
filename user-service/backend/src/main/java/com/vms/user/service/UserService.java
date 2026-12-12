@@ -9,11 +9,17 @@ import com.vms.user.exception.BadRequestException;
 import com.vms.user.exception.ResourceNotFoundException;
 import com.vms.user.exception.UnauthorizedException;
 import com.vms.user.repository.UserRepository;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -93,25 +99,47 @@ public class UserService {
         return UserDTO.fromEntity(user);
     }
 
+    private Specification<User> buildUserFilterSpec(Role role, String search) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (role != null) {
+                predicates.add(cb.equal(root.get("role"), role));
+            }
+            if (search != null && !search.trim().isEmpty()) {
+                String pattern = "%" + search.trim().toLowerCase() + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(cb.coalesce(root.get("fullName"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("username"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("email"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("phone"), "")), pattern)
+                ));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+    }
+
     public List<UserDTO> getAllUsers(Role role, String search, String tokenHeader) {
         User caller = requireAuthenticatedCaller(tokenHeader);
         if (caller.getRole() == Role.DRIVER && role != Role.DRIVER) {
             throw new UnauthorizedException("Bạn không có quyền xem danh sách toàn bộ nhân viên.");
         }
-        List<User> list = userRepository.findAll();
-        return list.stream()
-                .filter(u -> role == null || u.getRole() == role)
-                .filter(u -> {
-                    if (search == null || search.trim().isEmpty()) return true;
-                    String s = search.trim().toLowerCase();
-                    return (u.getFullName() != null && u.getFullName().toLowerCase().contains(s)) ||
-                            (u.getUsername() != null && u.getUsername().toLowerCase().contains(s)) ||
-                            (u.getEmail() != null && u.getEmail().toLowerCase().contains(s)) ||
-                            (u.getPhone() != null && u.getPhone().contains(s));
-                })
-                .sorted((a, b) -> Long.compare(b.getId(), a.getId()))
+        return userRepository.findAll(buildUserFilterSpec(role, search), Sort.by(Sort.Direction.DESC, "id"))
+                .stream()
                 .map(UserDTO::fromEntity)
                 .collect(Collectors.toList());
+    }
+
+    public Page<UserDTO> getUsersPaged(Role role, String search, int page, int size, String tokenHeader) {
+        User caller = requireAuthenticatedCaller(tokenHeader);
+        if (caller.getRole() == Role.DRIVER && role != Role.DRIVER) {
+            throw new UnauthorizedException("Bạn không có quyền xem danh sách toàn bộ nhân viên.");
+        }
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(100, Math.max(1, size));
+        return userRepository.findAll(
+                        buildUserFilterSpec(role, search),
+                        PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "id")))
+                .map(UserDTO::fromEntity);
     }
 
     public UserDTO getUserById(Long id, String tokenHeader) {

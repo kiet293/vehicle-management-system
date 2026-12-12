@@ -12,6 +12,7 @@ import com.vms.cost.service.OcrService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -44,6 +45,20 @@ public class CostController {
             @RequestParam(required = false) String search) {
         List<CostDTO> list = costService.getAllCosts(vehicleId, costType, fromDate, toDate, driverId, search);
         return ResponseEntity.ok(ApiResponse.success(list));
+    }
+
+    @GetMapping("/paged")
+    public ResponseEntity<ApiResponse<Page<CostDTO>>> getCostsPaged(
+            @RequestParam(required = false) Long vehicleId,
+            @RequestParam(required = false) CostType costType,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long driverId,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(ApiResponse.success(
+                costService.getCostsPaged(vehicleId, costType, fromDate, toDate, driverId, search, page, size)));
     }
 
     @GetMapping("/{id}")

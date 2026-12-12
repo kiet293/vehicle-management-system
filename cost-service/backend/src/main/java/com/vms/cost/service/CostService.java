@@ -9,8 +9,13 @@ import com.vms.cost.entity.CostType;
 import com.vms.cost.exception.BadRequestException;
 import com.vms.cost.exception.ResourceNotFoundException;
 import com.vms.cost.repository.CostRepository;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,26 +35,54 @@ public class CostService {
 
     private static final BigDecimal HIGH_COST_THRESHOLD = new BigDecimal("5000000");
 
+    private Specification<Cost> buildFilterSpec(Long vehicleId, CostType costType, LocalDate fromDate, LocalDate toDate, Long driverId, String search) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (vehicleId != null) {
+                predicates.add(cb.equal(root.get("vehicleId"), vehicleId));
+            }
+            if (costType != null) {
+                predicates.add(cb.equal(root.get("costType"), costType));
+            }
+            if (fromDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("costDate"), fromDate));
+            }
+            if (toDate != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("costDate"), toDate));
+            }
+            if (driverId != null) {
+                predicates.add(cb.equal(root.get("driverId"), driverId));
+            }
+            if (search != null && !search.trim().isEmpty()) {
+                String pattern = "%" + search.trim().toLowerCase() + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(cb.coalesce(root.get("vehiclePlate"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("description"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("driverName"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("merchantName"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("invoiceNumber"), "")), pattern)
+                ));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+    }
+
     public List<CostDTO> getAllCosts(Long vehicleId, CostType costType, LocalDate fromDate, LocalDate toDate, Long driverId, String search) {
-        List<Cost> list = costRepository.findAll();
-        return list.stream()
-                .filter(c -> vehicleId == null || c.getVehicleId().equals(vehicleId))
-                .filter(c -> costType == null || c.getCostType() == costType)
-                .filter(c -> fromDate == null || !c.getCostDate().isBefore(fromDate))
-                .filter(c -> toDate == null || !c.getCostDate().isAfter(toDate))
-                .filter(c -> driverId == null || (c.getDriverId() != null && c.getDriverId().equals(driverId)))
-                .filter(c -> {
-                    if (search == null || search.trim().isEmpty()) return true;
-                    String s = search.trim().toLowerCase();
-                    return (c.getVehiclePlate() != null && c.getVehiclePlate().toLowerCase().contains(s)) ||
-                            (c.getDescription() != null && c.getDescription().toLowerCase().contains(s)) ||
-                            (c.getDriverName() != null && c.getDriverName().toLowerCase().contains(s)) ||
-                            (c.getMerchantName() != null && c.getMerchantName().toLowerCase().contains(s)) ||
-                            (c.getInvoiceNumber() != null && c.getInvoiceNumber().toLowerCase().contains(s));
-                })
-                .sorted((a, b) -> b.getCostDate().compareTo(a.getCostDate()))
+        return costRepository.findAll(
+                        buildFilterSpec(vehicleId, costType, fromDate, toDate, driverId, search),
+                        Sort.by(Sort.Direction.DESC, "costDate"))
+                .stream()
                 .map(CostDTO::fromEntity)
                 .collect(Collectors.toList());
+    }
+
+    public Page<CostDTO> getCostsPaged(Long vehicleId, CostType costType, LocalDate fromDate, LocalDate toDate, Long driverId, String search, int page, int size) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(100, Math.max(1, size));
+        return costRepository.findAll(
+                        buildFilterSpec(vehicleId, costType, fromDate, toDate, driverId, search),
+                        PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "costDate")))
+                .map(CostDTO::fromEntity);
     }
 
     public CostDTO getCostById(Long id) {

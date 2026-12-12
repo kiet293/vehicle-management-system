@@ -1,17 +1,21 @@
 # Hệ Thống Quản Lý Phương Tiện (Vehicle Management System - VMS)
 
 > **Đồ án môn học: Điện toán đám mây & Kiến trúc Microservices**  
-> Dự án khung nền tảng khởi tạo (Base Project Skeleton) cho Hệ thống Quản lý Phương tiện giao thông.
+> Hệ thống Quản lý Phương tiện giao thông (VMS) xây dựng theo kiến trúc Microservices với Spring Boot 3, Spring Cloud Gateway, React TypeScript và Docker.
 
 ---
 
 ## 1. Tổng Quan Dự Án
 
-**Vehicle Management System (VMS)** là hệ thống quản lý đội xe và phương tiện giao thông dành cho doanh nghiệp, được xây dựng theo mô hình **Kiến trúc Microservices** hiện đại, độc lập và có khả năng mở rộng cao.
+**Vehicle Management System (VMS)** là hệ thống quản lý đội xe, điều phối tài xế, theo dõi chi phí (hỗ trợ AI OCR bóc tách hóa đơn), thông báo thời gian thực/email và báo cáo thống kê dành cho doanh nghiệp, được xây dựng theo mô hình **Kiến trúc Microservices** độc lập.
 
-Dự án hiện tại là **Base Project** (Khung dự án cơ sở):
-* Đã thiết lập hoàn chỉnh cơ sở hạ tầng, mạng nội bộ Docker, định tuyến API Gateway, 4 cơ sở dữ liệu riêng biệt trên MySQL 8.0, và giao diện Frontend React Dashboard.
-* Chưa triển khai các nghiệp vụ chi tiết (Đăng nhập, CRUD Xe, Quản lý Chi phí, Gửi Email, Báo cáo thống kê) theo đúng lộ trình phân kỳ phát triển của đồ án.
+Các tính năng & hạ tầng đã triển khai:
+* **Xác thực & Phân quyền (JWT + RBAC):** Xác thực tập trung tại `API Gateway` và phân quyền 3 vai trò (`ADMIN`, `MANAGER`, `DRIVER`) ở `User Service`.
+* **Quản lý Phương tiện & Điều phối (`Vehicle Service`):** CRUD xe, điều phối/bàn giao/thu hồi xe, ghi nhận lịch sử chuyến đi (`VehicleTrip`), cảnh báo bảo dưỡng tự động khi vượt mốc 5.000 km.
+* **Quản lý Chi phí & AI OCR (`Cost Service`):** Ghi nhận chi phí vận hành, upload & xem ảnh hóa đơn, bóc tách hóa đơn tự động qua Gemini Vision API (có fallback thông minh), cảnh báo chi phí lớn (> 5 triệu ₫).
+* **Thông báo & Email (`Email Service`):** Gửi email cảnh báo qua SMTP, lưu trữ lịch sử email (`email_logs`) và thông báo in-app (`notifications`) trên MySQL (`email_db`).
+* **Báo cáo & Thống kê (`Report Service`):** Tổng hợp chi phí theo tháng, theo loại, top xe chi phí cao và tình trạng đội xe.
+* **Giao diện & Triển khai Production:** React + TypeScript + Vite SPA, Nginx reverse proxy (`docker-compose.prod.yml`), CI/CD GitHub Actions (`tsc`, `mvn test`, deploy SSH lên VPS).
 
 ---
 
@@ -80,7 +84,7 @@ Hệ thống hoạt động theo mô hình Microservices chuẩn. Toàn bộ lư
 | **User Service** | `8081` | `http://user-service:8081` | `user_db` | `/api/auth/**`, `/api/users/**` | `http://localhost:8081/actuator/health` |
 | **Vehicle Service** | `8082` | `http://vehicle-service:8082` | `vehicle_db` | `/api/vehicles/**` | `http://localhost:8082/actuator/health` |
 | **Cost Service** | `8083` | `http://cost-service:8083` | `cost_db` | `/api/costs/**` | `http://localhost:8083/actuator/health` |
-| **Email Service** | `8084` | `http://email-service:8084` | *(Stateless)* | `/api/email/**` | `http://localhost:8084/actuator/health` |
+| **Email Service** | `8084` | `http://email-service:8084` | `email_db` | `/api/email/**` | `http://localhost:8084/actuator/health` |
 | **Report Service** | `8085` | `http://report-service:8085` | `report_db` | `/api/reports/**` | `http://localhost:8085/actuator/health` |
 | **MySQL Server** | `3306` | `http://mysql:3306` | 4 Schemas | — | `mysqladmin ping` |
 
