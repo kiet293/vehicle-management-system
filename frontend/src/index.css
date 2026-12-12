@@ -316,6 +316,15 @@ body::before {
   }
 }
 
+.spin {
+  animation: vms-spin 0.85s linear infinite;
+}
+
+@keyframes vms-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 /* Form Styles */
 .form-group {
   display: flex;
