@@ -24,6 +24,13 @@ import { Modal } from '../../../components/common/Modal';
 import { StatusBadge } from './StatusBadge';
 import { Vehicle, User, VehicleStatus } from '../../../types';
 import { useToast } from '../../../context/ToastContext';
+import {
+  MAINTENANCE_INTERVAL_KM,
+  MAINTENANCE_WARNING_KM,
+  getKmSinceLastMaintenance,
+  isMaintenanceDue,
+  isMaintenanceDueSoon,
+} from '../utils/vehicleFormat';
 
 interface VehicleDetailModalProps {
   isOpen: boolean;
@@ -72,13 +79,14 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
     setTimeout(() => setCopiedField(null), 2000);
   };
 
+  const kmSinceMaintenance = getKmSinceLastMaintenance(vehicle);
+  const maintenanceProgress = Math.min(100, Math.round((kmSinceMaintenance / MAINTENANCE_INTERVAL_KM) * 100));
+  const maintenanceDue = isMaintenanceDue(vehicle);
+  const maintenanceDueSoon = isMaintenanceDueSoon(vehicle);
   const isIncident =
     vehicle.status === 'MAINTENANCE' ||
-    vehicle.maintenanceDue ||
+    maintenanceDue ||
     vehicle.status === 'DECOMMISSIONED';
-
-  const kmSinceMaintenance = Math.max(0, vehicle.currentOdometer - vehicle.lastMaintenanceOdometer);
-  const maintenanceProgress = Math.min(100, Math.round((kmSinceMaintenance / 5000) * 100));
 
   const driverName = vehicle.assignedDriverName || driver?.fullName;
   const driverPhone = driver?.phone;
@@ -312,7 +320,9 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
                 TÌNH TRẠNG VẬN HÀNH HIỆN TẠI:
               </div>
               <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-main)' }}>
-                {vehicle.status === 'AVAILABLE' && '🟢 Sẵn sàng vận hành: Xe đạt chuẩn an toàn, sạch sẽ, sẵn sàng nhận chuyến.'}
+                {vehicle.status === 'AVAILABLE' && maintenanceDue && '🔴 Đã đến hạn bảo dưỡng: không thể bàn giao xe cho đến khi hoàn tất bảo dưỡng.'}
+                {vehicle.status === 'AVAILABLE' && maintenanceDueSoon && '🟡 Sắp đến hạn bảo dưỡng: xe vẫn có thể nhận chuyến, hãy lên lịch bảo dưỡng.'}
+                {vehicle.status === 'AVAILABLE' && !maintenanceDue && !maintenanceDueSoon && '🟢 Sẵn sàng vận hành: Xe đạt chuẩn an toàn, sạch sẽ, sẵn sàng nhận chuyến.'}
                 {vehicle.status === 'IN_USE' && '🔵 Đang hoạt động: Phương tiện đang trên tuyến hoặc đã giao cho tài xế điều khiển.'}
                 {vehicle.status === 'MAINTENANCE' && '🟠 Bảo dưỡng / Gặp sự cố: Xe đang nằm gara bảo trì sửa chữa hoặc cần kiểm định.'}
                 {vehicle.status === 'DECOMMISSIONED' && '🔴 Ngừng khai thác: Xe không còn tham gia hoạt động vận chuyển của đội xe.'}
@@ -322,22 +332,27 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
               <div
                 style={{
                   fontSize: '0.75rem',
-                  color: kmSinceMaintenance >= 5000 ? '#f87171' : 'var(--text-muted)',
+                  color: maintenanceDue ? '#f87171' : maintenanceDueSoon ? 'var(--accent-amber)' : 'var(--text-muted)',
                   marginTop: '2px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '4px',
                 }}
               >
-                {kmSinceMaintenance >= 5000 ? (
+                {maintenanceDue ? (
                   <>
                     <AlertTriangle size={13} color="#ef4444" />
-                    <strong>Cảnh báo kỹ thuật:</strong> Quá hạn kiểm định bảo dưỡng (+{(kmSinceMaintenance - 5000).toLocaleString('vi-VN')} km).
+                    <strong>Đến hạn bảo dưỡng:</strong> {kmSinceMaintenance.toLocaleString('vi-VN')} / {MAINTENANCE_INTERVAL_KM.toLocaleString('vi-VN')} km.
+                  </>
+                ) : maintenanceDueSoon ? (
+                  <>
+                    <AlertTriangle size={13} color="var(--accent-amber)" />
+                    <strong>Sắp đến hạn bảo dưỡng:</strong> còn {(MAINTENANCE_INTERVAL_KM - kmSinceMaintenance).toLocaleString('vi-VN')} km.
                   </>
                 ) : (
                   <>
                     <CheckCircle2 size={13} color="#10b981" />
-                    <strong>Đạt chuẩn kỹ thuật:</strong> Còn {Math.max(0, 5000 - kmSinceMaintenance).toLocaleString('vi-VN')} km tới kỳ bảo dưỡng tiếp theo.
+                    <strong>Đạt chuẩn kỹ thuật:</strong> còn {(MAINTENANCE_INTERVAL_KM - kmSinceMaintenance).toLocaleString('vi-VN')} km tới kỳ bảo dưỡng tiếp theo.
                   </>
                 )}
               </div>
@@ -364,8 +379,8 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
             <div style={{ marginTop: '0.25rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginBottom: '6px' }}>
                 <span style={{ color: 'var(--text-muted)' }}>Đã chạy từ lần bảo dưỡng trước:</span>
-                <span className="mono" style={{ fontWeight: 700, color: kmSinceMaintenance >= 5000 ? '#ef4444' : 'var(--text-main)' }}>
-                  {kmSinceMaintenance.toLocaleString('vi-VN')} / 5.000 km ({maintenanceProgress}%)
+                <span className="mono" style={{ fontWeight: 700, color: maintenanceDue ? '#ef4444' : maintenanceDueSoon ? 'var(--accent-amber)' : 'var(--text-main)' }}>
+                  {kmSinceMaintenance.toLocaleString('vi-VN')} / {MAINTENANCE_INTERVAL_KM.toLocaleString('vi-VN')} km ({maintenanceProgress}%)
                 </span>
               </div>
               <div
@@ -381,9 +396,9 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
                     height: '100%',
                     width: `${maintenanceProgress}%`,
                     background:
-                      kmSinceMaintenance >= 5000
+                      maintenanceDue
                         ? 'linear-gradient(90deg, #f59e0b 0%, #ef4444 100%)'
-                        : kmSinceMaintenance >= 4000
+                        : kmSinceMaintenance >= MAINTENANCE_WARNING_KM
                         ? 'var(--accent-amber)'
                         : 'linear-gradient(90deg, #10b981 0%, #06b6d4 100%)',
                     transition: 'width 0.4s ease',
@@ -395,7 +410,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
             {/* Chuyển đổi nhanh tình trạng xe */}
             {!isDriver && onChangeStatus && (
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'auto', paddingTop: '0.5rem', borderTop: '1px dashed var(--border-color)' }}>
-                {vehicle.status === 'AVAILABLE' && (
+                {vehicle.status === 'AVAILABLE' && !maintenanceDue && (
                   <button
                     type="button"
                     onClick={() => {
@@ -580,7 +595,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
             {/* Nút hành động nhanh về tài xế */}
             {!isDriver && (
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                {vehicle.status === 'AVAILABLE' && (
+                {vehicle.status === 'AVAILABLE' && !maintenanceDue && (
                   <button
                     type="button"
                     onClick={() => {

@@ -164,6 +164,12 @@ public class VehicleService {
         if (vehicle.getStatus() != VehicleStatus.AVAILABLE) {
             throw new BadRequestException("Chỉ xe đang ở trạng thái SẴN SÀNG mới có thể bàn giao cho tài xế");
         }
+        if (vehicle.isMaintenanceDue()) {
+            throw new BadRequestException(String.format(
+                    "Xe đã đến hạn bảo dưỡng sau %d km kể từ lần bảo dưỡng gần nhất; không thể bàn giao trước khi hoàn tất bảo dưỡng.",
+                    vehicle.getKmSinceLastMaintenance()
+            ));
+        }
 
         vehicle.setAssignedDriverId(request.getDriverId());
         vehicle.setAssignedDriverName(request.getDriverName().trim());
@@ -216,8 +222,8 @@ public class VehicleService {
         closeActiveTrip(vehicle.getId(), request.getNewOdometer(), request.getNotes());
 
         // Check maintenance threshold: every 5000 km
-        int kmSinceLastMaintenance = vehicle.getCurrentOdometer() - vehicle.getLastMaintenanceOdometer();
-        if (kmSinceLastMaintenance >= 5000) {
+        int kmSinceLastMaintenance = vehicle.getKmSinceLastMaintenance();
+        if (vehicle.isMaintenanceDue()) {
             vehicle.setStatus(VehicleStatus.MAINTENANCE);
             emailClient.sendMaintenanceAlert(vehicle.getLicensePlate(), vehicle.getCurrentOdometer(), vehicle.getLastMaintenanceOdometer());
             log.warn("Vehicle {} has exceeded maintenance interval ({} km since last). Set to MAINTENANCE.",

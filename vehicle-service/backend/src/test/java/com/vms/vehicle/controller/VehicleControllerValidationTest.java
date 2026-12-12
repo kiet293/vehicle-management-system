@@ -273,6 +273,7 @@ class VehicleControllerValidationTest {
                     .id(1L).status(VehicleStatus.MAINTENANCE).build());
 
             mockMvc.perform(put("/api/vehicles/1/status")
+                            .header("X-User-Role", "MANAGER")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"status\": \"MAINTENANCE\"}"))
                     .andExpect(status().isOk());
@@ -282,6 +283,7 @@ class VehicleControllerValidationTest {
         @DisplayName("returns 400 when the status is missing")
         void missingStatus() throws Exception {
             mockMvc.perform(put("/api/vehicles/1/status")
+                            .header("X-User-Role", "MANAGER")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{}"))
                     .andExpect(status().isBadRequest());
@@ -291,6 +293,7 @@ class VehicleControllerValidationTest {
         @DisplayName("returns 400 when the status value is unknown")
         void unknownStatus() throws Exception {
             mockMvc.perform(put("/api/vehicles/1/status")
+                            .header("X-User-Role", "MANAGER")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"status\": \"FLYING\"}"))
                     .andExpect(status().isBadRequest());

@@ -199,8 +199,8 @@ export const useVehicleActions = (onChanged: () => void) => {
       setIsAssignModalOpen(false);
       window.dispatchEvent(new CustomEvent('vms-notification-refresh'));
       onChanged();
-    } catch {
-      showToast('error', 'Không thể bàn giao xe');
+    } catch (err: unknown) {
+      showToast('error', extractErrorMessage(err, 'Không thể bàn giao xe'));
     }
   };
 
@@ -209,7 +209,7 @@ export const useVehicleActions = (onChanged: () => void) => {
     try {
       const updated = await vehicleService.returnVehicle(selectedVehicle.id, newOdometer, notes);
       if (updated.status === 'MAINTENANCE') {
-        showToast('warning', `Xe ${updated.licensePlate} đã vượt ngưỡng bảo dưỡng 5.000 km và chuyển sang BẢO DƯỠNG!`);
+        showToast('warning', `Xe ${updated.licensePlate} đã đến hạn bảo dưỡng và được chuyển sang BẢO DƯỠNG.`);
       } else {
         showToast('success', `Bàn giao lại xe ${updated.licensePlate} thành công! Số km: ${newOdometer.toLocaleString('vi-VN')} km`);
       }

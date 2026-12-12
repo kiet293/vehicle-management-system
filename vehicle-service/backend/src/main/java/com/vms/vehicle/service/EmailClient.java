@@ -28,7 +28,7 @@ public class EmailClient {
                     "vehiclePlate", licensePlate,
                     "targetRole", "ADMIN",
                     "title", "🔧 Cảnh báo bảo dưỡng xe: " + licensePlate,
-                    "message", String.format("Xe %s đã đạt %d km (vượt mốc 5.000 km) và đã tự động chuyển sang trạng thái Bảo dưỡng.",
+                    "message", String.format("Xe %s đã đạt %d km kể từ lần bảo dưỡng gần nhất và đã tự động chuyển sang trạng thái Bảo dưỡng.",
                             licensePlate, currentOdometer)
             ));
         } catch (Exception ex) {
