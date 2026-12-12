@@ -83,6 +83,8 @@ jobs:
 
           echo "Connecting via SSH and deploying to $VPS_APP_DIR..."
           ssh -i ~/.ssh/vps_key -p "$VPS_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "$VPS_USER@$VPS_HOST" bash -s -- "$VPS_APP_DIR" << 'EOF'
+            # Parse the whole remote script before Docker starts; commands must not consume the SSH script.
+            {
             set -e
             APP_DIR="$1"
             eval cd "$APP_DIR"
@@ -140,4 +142,5 @@ jobs:
             set -o pipefail
             actual=$(curl --fail --silent --show-error --max-time 30 "$base$asset" | sha256sum | cut -d' ' -f1)
             test "$actual" = "$expected"
+            } </dev/null
           EOF
