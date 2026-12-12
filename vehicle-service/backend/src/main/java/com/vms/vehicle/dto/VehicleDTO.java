@@ -1,5 +1,7 @@
 package com.vms.vehicle.dto;
 
+import java.util.List;
+import com.vms.vehicle.entity.MaintenancePeriod;
 import com.vms.vehicle.entity.Vehicle;
 import com.vms.vehicle.entity.VehicleStatus;
 import com.vms.vehicle.entity.VehicleType;
@@ -29,6 +31,7 @@ public class VehicleDTO {
     private String assignedDriverName;
     private String imageUrl;
     private boolean maintenanceDue;
+    private List<MaintenancePeriod> maintenancePeriods;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -48,6 +51,7 @@ public class VehicleDTO {
                 .assignedDriverId(vehicle.getAssignedDriverId())
                 .assignedDriverName(vehicle.getAssignedDriverName())
                 .imageUrl(vehicle.getImageUrl())
+                .maintenancePeriods(vehicle.getMaintenancePeriods())
                 .maintenanceDue(vehicle.isMaintenanceDue())
                 .createdAt(vehicle.getCreatedAt())
                 .updatedAt(vehicle.getUpdatedAt())

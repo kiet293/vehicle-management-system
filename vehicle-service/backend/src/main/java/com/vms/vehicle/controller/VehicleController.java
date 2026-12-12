@@ -114,7 +114,12 @@ public class VehicleController {
     @RequestMapping(value = "/{id}/status", method = {RequestMethod.PUT, RequestMethod.PATCH})
     public ResponseEntity<ApiResponse<VehicleDTO>> updateStatus(
             @PathVariable Long id,
+            @RequestHeader(value = "X-User-Role", required = false) String role,
             @Valid @RequestBody UpdateVehicleStatusRequest request) {
+        if (!"ADMIN".equals(role) && !"MANAGER".equals(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Chỉ quản trị viên hoặc quản lý được cập nhật trạng thái xe"));
+        }
         VehicleDTO updated = vehicleService.updateStatus(id, request.getStatus());
         return ResponseEntity.ok(ApiResponse.success("Cập nhật trạng thái xe thành công!", updated));
     }

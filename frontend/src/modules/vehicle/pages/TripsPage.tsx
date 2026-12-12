@@ -220,6 +220,18 @@ export const TripsPage: React.FC = () => {
         return { kind: 'DECOMMISSIONED', symbol: 'X', label: 'Ngừng khai thác' };
       }
 
+      const periods = vehicle.maintenancePeriods ?? [];
+      const servicedOnDay = periods.some(({ startedOn, completedOn }) =>
+        startedOn <= dayIso && (completedOn ? dayIso < completedOn : dayIso <= todayIso)
+      );
+      if (servicedOnDay || (dayIso === todayIso && vehicle.status === 'MAINTENANCE')) {
+        return { kind: 'MAINTENANCE', symbol: 'BD', label: 'Bảo dưỡng' };
+      }
+      if (dayIso === todayIso && vehicle.status === 'AVAILABLE' &&
+          periods.some(({ completedOn }) => completedOn === todayIso)) {
+        return { kind: 'AVAILABLE', symbol: '·', label: 'Xe trống / Sẵn sàng' };
+      }
+
       const vehicleTrips = tripsByVehicle[vehicle.id] || [];
       const activeMatch = vehicleTrips.find((t) => {
         if (t.status !== 'IN_PROGRESS') return false;
@@ -253,10 +265,6 @@ export const TripsPage: React.FC = () => {
           }`,
           trip: completedMatch,
         };
-      }
-
-      if (vehicle.status === 'MAINTENANCE' && dayIso >= todayIso) {
-        return { kind: 'MAINTENANCE', symbol: 'BD', label: 'Đang bảo dưỡng' };
       }
 
       if (vehicle.status === 'IN_USE' && dayIso === todayIso) {
