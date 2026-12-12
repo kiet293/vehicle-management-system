@@ -47,20 +47,32 @@ mysql_exec_i() {
 
 wait_for_mysql() {
   local container="$1"
+  local max_attempts="${2:-45}"
   echo "[*] Waiting for ${container} (TCP 127.0.0.1:3306) to be ready..."
-  for i in $(seq 1 45); do
+  for i in $(seq 1 "${max_attempts}"); do
     if mysql_exec "${container}" -Nse "SELECT 1;" >/dev/null 2>&1; then
       echo "[+] ${container} is ready."
       return 0
     fi
     sleep 2
   done
-  echo "[!] Timed out waiting for ${container}." >&2
-  exit 1
+  echo "[!] Timed out waiting for ${container}. Recent container logs:" >&2
+  docker logs --tail 25 "${container}" >&2 || true
+  return 1
 }
 
-wait_for_mysql "${MASTER_CONTAINER}"
-wait_for_mysql "${SLAVE_CONTAINER}"
+wait_for_mysql "${MASTER_CONTAINER}" 45
+
+if ! wait_for_mysql "${SLAVE_CONTAINER}" 20; then
+  echo "[*] Attempting clean re-initialization of ${SLAVE_CONTAINER} (replica volume only)..."
+  docker compose -f "${PROJECT_DIR}/docker-compose.yml" -f "${PROJECT_DIR}/docker-compose.prod.yml" rm -sf mysql-slave || true
+  SLAVE_VOL=$(docker volume ls -q | grep -E 'mysql_slave_data$' | head -n 1 || true)
+  if [[ -n "${SLAVE_VOL}" ]]; then
+    docker volume rm -f "${SLAVE_VOL}" || true
+  fi
+  docker compose -f "${PROJECT_DIR}/docker-compose.yml" -f "${PROJECT_DIR}/docker-compose.prod.yml" up -d mysql-slave
+  wait_for_mysql "${SLAVE_CONTAINER}" 45
+fi
 
 echo "[*] Verifying Master GTID configuration..."
 MASTER_GTID=$(mysql_exec "${MASTER_CONTAINER}" -Nse "SELECT @@gtid_mode;")
