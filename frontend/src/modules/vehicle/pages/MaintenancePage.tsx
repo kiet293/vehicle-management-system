@@ -264,7 +264,7 @@ export const MaintenancePage: React.FC = () => {
                   <th>Bảo dưỡng gần nhất</th>
                   <th style={{ minWidth: '210px' }}>Chu kỳ bảo dưỡng (5.000 km)</th>
                   <th>Tình trạng bảo dưỡng</th>
-                  <th>Trạng thái khai thác</th>
+                  <th>Trạng thái hoạt động</th>
                   <th style={{ textAlign: 'right' }}>Thao tác</th>
                 </tr>
               </thead>
@@ -325,7 +325,7 @@ export const MaintenancePage: React.FC = () => {
                         ) : v.status === 'MAINTENANCE_DUE' ? (
                           <span className="badge badge-danger">Chờ đưa đi bảo dưỡng</span>
                         ) : v.status === 'MAINTENANCE' ? (
-                          <span className="badge badge-warning">Ngừng khai thác</span>
+                          <span className="badge badge-warning">Ngừng hoạt động</span>
                         ) : (
                           <span className="badge badge-success">Sẵn sàng</span>
                         )}
