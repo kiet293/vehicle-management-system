@@ -516,13 +516,13 @@ class VehicleServiceTest {
         }
 
         @Test
-        @DisplayName("switches to MAINTENANCE once 5000 km since maintenance is reached")
+        @DisplayName("marks the vehicle due once 5000 km since maintenance is reached")
         void switchesToMaintenanceOverThreshold() {
             givenVehicleExists(buildVehicle(VehicleStatus.IN_USE, 15000, 10000));
 
             VehicleDTO dto = vehicleService.returnVehicle(VEHICLE_ID, buildReturnRequest(21000));
 
-            assertThat(dto.getStatus()).isEqualTo(VehicleStatus.MAINTENANCE);
+            assertThat(dto.getStatus()).isEqualTo(VehicleStatus.MAINTENANCE_DUE);
             assertThat(dto.getCurrentOdometer()).isEqualTo(21000);
         }
 

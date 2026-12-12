@@ -424,7 +424,7 @@ class VehicleApiIntegrationTest {
         }
 
         @Test
-        @DisplayName("switches the vehicle to MAINTENANCE once 5000 km are reached")
+        @DisplayName("marks the vehicle as due for maintenance once 5000 km are reached")
         void maintenanceThresholdAutoTriggers() throws Exception {
             Long id = createVehicle("29A-888.88", "Toyota", "Camry", 1000);
 
@@ -437,7 +437,7 @@ class VehicleApiIntegrationTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"newOdometer\": 7000}"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.status").value("MAINTENANCE"));
+                    .andExpect(jsonPath("$.data.status").value("MAINTENANCE_DUE"));
         }
 
         @Test
@@ -453,6 +453,13 @@ class VehicleApiIntegrationTest {
             mockMvc.perform(post("/api/vehicles/{id}/return", id)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"newOdometer\": 7000}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.status").value("MAINTENANCE_DUE"));
+
+            mockMvc.perform(put("/api/vehicles/{id}/status", id)
+                            .header("X-User-Role", "MANAGER")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"status\": \"MAINTENANCE\"}"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.status").value("MAINTENANCE"));
 
