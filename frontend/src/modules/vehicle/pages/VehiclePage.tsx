@@ -4,6 +4,7 @@ import { Vehicle, User } from '../../../types';
 import { useAuth } from '../../../context/AuthContext';
 import { Skeleton, TableSkeleton } from '../../../components/common/Skeleton';
 import { EmptyState } from '../../../components/common/EmptyState';
+import { Pagination, usePagination } from '../../../components/common/Pagination';
 import { useVehicleFleet } from '../hooks/useVehicleFleet';
 import { useVehicleActions } from '../hooks/useVehicleActions';
 import { userService } from '../../user/services/userService';
@@ -70,6 +71,11 @@ export const VehiclePage: React.FC = () => {
   }, [fetchVehicles, loadBrands, loadDriversMap]);
 
   const actions = useVehicleActions(refreshAll);
+  const vehiclePagination = usePagination(vehicles, 10);
+
+  useEffect(() => {
+    vehiclePagination.setCurrentPage(1);
+  }, [search, statusFilter, brandFilter]);
 
   const rowActionProps = {
     isDriver,
@@ -135,10 +141,24 @@ export const VehiclePage: React.FC = () => {
             onAction={actions.openAddModal}
           />
         )
-      ) : viewMode === 'GRID' ? (
-        <VehicleCardGrid vehicles={vehicles} {...rowActionProps} />
       ) : (
-        <VehicleDataTable vehicles={vehicles} {...rowActionProps} />
+        <>
+          {viewMode === 'GRID' ? (
+            <VehicleCardGrid vehicles={vehiclePagination.paginatedItems} {...rowActionProps} />
+          ) : (
+            <VehicleDataTable vehicles={vehiclePagination.paginatedItems} {...rowActionProps} />
+          )}
+          <Pagination
+            currentPage={vehiclePagination.currentPage}
+            totalPages={vehiclePagination.totalPages}
+            totalItems={vehiclePagination.totalItems}
+            pageSize={vehiclePagination.pageSize}
+            onPageChange={vehiclePagination.setCurrentPage}
+            onPageSizeChange={vehiclePagination.setPageSize}
+            pageSizeOptions={[6, 10, 20, 50]}
+            itemLabel="phương tiện"
+          />
+        </>
       )}
 
       <VehicleFormModal

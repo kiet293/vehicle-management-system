@@ -24,6 +24,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   };
 
   interface PageInfo {
+    breadcrumb: string;
     title: string;
     subtitle: string;
   }
@@ -31,41 +32,62 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const getPageInfo = (path: string): PageInfo => {
     if (path === '/') {
       return {
-        title: 'Tổng quan Báo cáo & Hiệu suất',
-        subtitle: 'Chỉ số đo lường hiệu suất (KPI), biến động chi phí 12 tháng và cơ cấu tài chính',
+        breadcrumb: 'Dashboard',
+        title: 'Dashboard',
+        subtitle: 'Tổng quan hoạt động đội xe, chi phí vận hành và hiệu suất khai thác',
       };
     }
     if (path.startsWith('/vehicles')) {
       return {
+        breadcrumb: 'Quản lý Đội xe',
         title: 'Quản lý Đội xe Doanh nghiệp',
-        subtitle: 'Hồ sơ kỹ thuật, danh mục phương tiện, trạng thái vận hành và bảo dưỡng',
+        subtitle: 'Hồ sơ kỹ thuật, danh mục phương tiện, trạng thái vận hành và điều phối tài xế',
+      };
+    }
+    if (path.startsWith('/trips')) {
+      return {
+        breadcrumb: 'Lịch xe',
+        title: 'Lịch xe & Điều phối Chuyến',
+        subtitle: 'Xe trống / đang chạy / bảo dưỡng theo ngày và lịch sử chuyến đi toàn đội xe',
       };
     }
     if (path.startsWith('/costs')) {
       return {
+        breadcrumb: 'Quản lý Chi phí',
         title: 'Kê khai & Chi phí Vận hành',
-        subtitle: 'Theo dõi chi phí nhiên liệu, vé cầu đường, bảo dưỡng định kỳ và đối soát minh bạch',
+        subtitle: 'Theo dõi chi phí nhiên liệu, vé cầu đường, bảo dưỡng định kỳ và quét hóa đơn AI OCR',
+      };
+    }
+    if (path.startsWith('/maintenance')) {
+      return {
+        breadcrumb: 'Bảo trì & Bảo dưỡng',
+        title: 'Bảo trì & Bảo dưỡng Định kỳ',
+        subtitle: 'Giám sát hạn mức km bảo dưỡng (5.000 km), tình trạng kỹ thuật và lịch sử sửa chữa',
       };
     }
     if (path.startsWith('/users')) {
       return {
+        breadcrumb: 'Nhân sự & Tài xế',
         title: 'Quản lý Nhân sự & Phân quyền',
         subtitle: 'Danh sách cán bộ điều phối, hồ sơ tài xế, bằng lái và phân quyền hệ thống',
       };
     }
     if (path.startsWith('/emails')) {
       return {
+        breadcrumb: 'Nhật ký Cảnh báo',
         title: 'Nhật ký Cảnh báo & Thông báo Email',
         subtitle: 'Tự động gửi cảnh báo bảo dưỡng, thông báo sự cố và lịch sử gửi thư',
       };
     }
     if (path.startsWith('/profile')) {
       return {
+        breadcrumb: 'Hồ sơ & Hệ thống',
         title: 'Hồ sơ Cá nhân & Cài đặt',
         subtitle: 'Thông tin tài khoản, giấy phép lái xe và cập nhật mật khẩu bảo mật',
       };
     }
     return {
+      breadcrumb: 'Hệ thống VMS',
       title: 'Hệ thống Quản lý Đội xe VMS',
       subtitle: 'Hệ thống quản lý đội xe phân tán Cloud VMS',
     };
@@ -110,9 +132,16 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           isSidebarCollapsed={isCollapsed}
           pageTitle={pageInfo.title}
           pageSubtitle={pageInfo.subtitle}
+          breadcrumbLabel={pageInfo.breadcrumb}
         />
 
         <main className="vms-main-content">
+          <div className="vms-page-header">
+            <div>
+              <h2 className="vms-page-header-title">{pageInfo.title}</h2>
+              <p className="vms-page-header-subtitle">{pageInfo.subtitle}</p>
+            </div>
+          </div>
           {children}
         </main>
       </div>

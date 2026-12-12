@@ -22,12 +22,14 @@ import {
   RotateCcw,
   Trash2,
   MoreHorizontal,
+  ChevronRight,
 } from 'lucide-react';
 
 interface NavbarProps {
   onToggleSidebar: () => void;
   pageTitle?: string;
   pageSubtitle?: string;
+  breadcrumbLabel?: string;
   isSidebarCollapsed?: boolean;
   onOpenProfile?: () => void;
 }
@@ -35,7 +37,7 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   onToggleSidebar,
   pageTitle = 'Dashboard',
-  pageSubtitle,
+  breadcrumbLabel,
   isSidebarCollapsed = false,
   onOpenProfile,
 }) => {
@@ -333,12 +335,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           <Menu size={20} />
         </button>
 
-        <div style={{ minWidth: 0 }}>
-          <h2 className="navbar-page-title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, letterSpacing: '-0.01em' }}>
-            {pageTitle}
-          </h2>
-          <span className="navbar-subtitle" style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-            {pageSubtitle || 'Hệ thống quản lý đội xe phân tán Cloud VMS'}
+        <div className="vms-breadcrumb" style={{ minWidth: 0 }}>
+          <span className="hide-mobile" style={{ color: 'var(--text-dim)', fontWeight: 500 }}>
+            Ứng dụng
+          </span>
+          <ChevronRight size={14} className="hide-mobile" style={{ color: 'var(--text-dim)', flexShrink: 0 }} />
+          <span className="vms-breadcrumb-current navbar-page-title">
+            {breadcrumbLabel || pageTitle}
           </span>
         </div>
       </div>
@@ -454,7 +457,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       height: '32px',
                       borderRadius: '50%',
                       border: 'none',
-                      background: showOptions ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.06)',
+                      background: showOptions ? 'var(--bg-pill-hover)' : 'var(--bg-pill)',
                       color: 'var(--text-muted)',
                       display: 'flex',
                       alignItems: 'center',
@@ -501,7 +504,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           cursor: 'pointer',
                           textAlign: 'left',
                         }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)')}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-pill)')}
                         onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                       >
                         <CheckCheck size={16} color="var(--accent-blue)" /> Đánh dấu đã đọc hết
@@ -554,7 +557,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     borderRadius: '9999px',
                     border: 'none',
                     cursor: 'pointer',
-                    background: filterTab === 'all' ? 'var(--accent-blue)' : 'rgba(255, 255, 255, 0.08)',
+                    background: filterTab === 'all' ? 'var(--accent-blue)' : 'var(--bg-pill)',
                     color: filterTab === 'all' ? '#ffffff' : 'var(--text-muted)',
                     transition: 'all 0.15s ease',
                   }}
@@ -571,7 +574,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     borderRadius: '9999px',
                     border: 'none',
                     cursor: 'pointer',
-                    background: filterTab === 'unread' ? 'var(--accent-blue)' : 'rgba(255, 255, 255, 0.08)',
+                    background: filterTab === 'unread' ? 'var(--accent-blue)' : 'var(--bg-pill)',
                     color: filterTab === 'unread' ? '#ffffff' : 'var(--text-muted)',
                     transition: 'all 0.15s ease',
                   }}
@@ -632,20 +635,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                           onClick={() => handleMarkAsRead(item)}
                           style={{
                             padding: '0.75rem 1rem',
-                            borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
+                            borderBottom: '1px solid var(--border-table-row)',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '0.75rem',
                             cursor: 'pointer',
-                            background: item.read ? 'transparent' : 'rgba(59, 130, 246, 0.05)',
+                            background: item.read ? 'transparent' : 'rgba(59, 130, 246, 0.06)',
                             position: 'relative',
                             transition: 'background 0.15s ease',
                           }}
-                          onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)')}
+                          onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-table-hover)')}
                           onMouseLeave={(e) =>
                             (e.currentTarget.style.background = item.read
                               ? 'transparent'
-                              : 'rgba(59, 130, 246, 0.05)')
+                              : 'rgba(59, 130, 246, 0.06)')
                           }
                         >
                           {renderNotificationIcon(item.type)}
@@ -778,7 +781,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div
                 style={{
                   padding: '0.625rem 1rem',
-                  background: 'rgba(0, 0, 0, 0.2)',
+                  background: 'var(--bg-modal-footer)',
+                  borderTop: '1px solid var(--border-color)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
