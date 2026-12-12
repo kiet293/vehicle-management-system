@@ -125,4 +125,19 @@ jobs:
 
             echo "Container status:"
             docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
+            echo "Verify Nginx and the published trips page..."
+            frontend=(docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T frontend)
+            "${frontend[@]}" nginx -t
+            html=$("${frontend[@]}" wget -qO- http://127.0.0.1/trips)
+            asset=$(grep -oE '/assets/index-[[:alnum:]_-]+\.js' <<<"$html" | head -1)
+            test -n "$asset"
+            expected=$("${frontend[@]}" sha256sum "/usr/share/nginx/html$asset" | cut -d' ' -f1)
+            base=https://vmsfleet.duckdns.org
+            public_html=$(curl --fail --silent --show-error --max-time 30 "$base/trips")
+            echo "Container entry: $asset"
+            echo "Public entry: $(grep -oE '/assets/index-[[:alnum:]_-]+\.js' <<<"$public_html" | head -1)"
+            grep -Fq "\"$asset\"" <<<"$public_html"
+            set -o pipefail
+            actual=$(curl --fail --silent --show-error --max-time 30 "$base$asset" | sha256sum | cut -d' ' -f1)
+            test "$actual" = "$expected"
           EOF
