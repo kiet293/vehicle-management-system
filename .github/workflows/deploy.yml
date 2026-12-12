@@ -95,6 +95,25 @@ jobs:
             chmod 644 mysql/master/my.cnf mysql/slave/my.cnf
             chmod +x mysql/init/02-init-replication.sh mysql/scripts/setup-replication.sh
 
+            echo "Ensuring MySQL Master is running and ready..."
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d mysql
+            for i in $(seq 1 30); do
+              if docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T mysql \
+                sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -h 127.0.0.1 -uroot -Nse "SELECT 1;"' >/dev/null 2>&1; then
+                echo "MySQL Master is ready."
+                break
+              fi
+              if [ "$i" -eq 30 ]; then
+                echo "MySQL Master did not become ready in time."
+                exit 1
+              fi
+              sleep 2
+            done
+
+            echo "Syncing databases and privileges from mysql/init/01-init-databases.sql..."
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T mysql \
+              sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -h 127.0.0.1 -uroot' < mysql/init/01-init-databases.sql
+
             echo "Build and restart production Docker containers..."
             docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans
 

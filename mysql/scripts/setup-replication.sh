@@ -31,7 +31,7 @@ ROOT_PASS="${MYSQL_ROOT_PASSWORD:-rootpassword}"
 APP_USER="${DB_USERNAME:-vms_user}"
 REPL_USER="${MYSQL_REPL_USER:-repl_user}"
 REPL_PASS="${MYSQL_REPL_PASSWORD:-repl_password}"
-DATABASES="user_db vehicle_db cost_db report_db"
+DATABASES="user_db vehicle_db cost_db report_db email_db"
 
 mysql_exec() {
   local container="$1"
@@ -130,6 +130,7 @@ GRANT SELECT ON user_db.* TO '${APP_USER}'@'%';
 GRANT SELECT ON vehicle_db.* TO '${APP_USER}'@'%';
 GRANT SELECT ON cost_db.* TO '${APP_USER}'@'%';
 GRANT SELECT ON report_db.* TO '${APP_USER}'@'%';
+GRANT SELECT ON email_db.* TO '${APP_USER}'@'%';
 FLUSH PRIVILEGES;
 SET SESSION sql_log_bin = 1;
 CHANGE REPLICATION SOURCE TO
