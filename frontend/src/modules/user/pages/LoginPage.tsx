@@ -715,7 +715,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
                 </div>
 
                 <div
-                  onClick={() => setRegRole('MANAGER')}
+                  onClick={() => {
+                    setRegRole('MANAGER');
+                    setRegErrors((prev) => ({ ...prev, driverLicenseClass: '' }));
+                  }}
                   style={{
                     padding: '0.75rem',
                     borderRadius: '12px',

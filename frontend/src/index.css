@@ -5,10 +5,15 @@
   /* Color Palette */
   --bg-primary: #0a0e17;
   --bg-secondary: #111827;
-  --bg-card: rgba(17, 24, 39, 0.7);
-  --bg-card-hover: rgba(30, 41, 59, 0.85);
+  --bg-surface: #0f172a;
+  --bg-card: rgba(17, 24, 39, 0.78);
+  --bg-card-hover: rgba(30, 41, 59, 0.9);
   --border-color: rgba(255, 255, 255, 0.08);
-  --border-glow: rgba(59, 130, 246, 0.3);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-glow: rgba(59, 130, 246, 0.35);
+  --bg-pill: rgba(255, 255, 255, 0.06);
+  --bg-pill-hover: rgba(255, 255, 255, 0.12);
+  --grid-line: rgba(255, 255, 255, 0.07);
 
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
@@ -53,40 +58,45 @@
 
 /* Light Theme System */
 [data-theme='light'] {
-  --bg-primary: #f8fafc;
+  --bg-primary: #f4f6fa;
   --bg-secondary: #ffffff;
-  --bg-card: rgba(255, 255, 255, 0.88);
+  --bg-surface: #ffffff;
+  --bg-card: #ffffff;
   --bg-card-hover: #ffffff;
-  --border-color: rgba(226, 232, 240, 0.9);
-  --border-glow: rgba(59, 130, 246, 0.4);
+  --border-color: #e2e8f0;
+  --border-subtle: #e2e8f0;
+  --border-glow: rgba(59, 130, 246, 0.35);
+  --bg-pill: #f1f5f9;
+  --bg-pill-hover: #e2e8f0;
+  --grid-line: #e2e8f0;
 
   --text-main: #0f172a;
   --text-muted: #475569;
-  --text-dim: #94a3b8;
+  --text-dim: #64748b;
 
-  --gradient-card: linear-gradient(145deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.92) 100%);
-  --gradient-glow: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.08) 0%, transparent 70%);
+  --gradient-card: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+  --gradient-glow: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.06) 0%, transparent 65%);
 
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
-  --shadow-glow: 0 0 20px rgba(59, 130, 246, 0.15);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.07), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --shadow-glow: 0 8px 24px rgba(59, 130, 246, 0.12);
 
-  --bg-sidebar: rgba(255, 255, 255, 0.96);
-  --bg-navbar: rgba(255, 255, 255, 0.88);
-  --bg-footer: rgba(255, 255, 255, 0.95);
+  --bg-sidebar: #ffffff;
+  --bg-navbar: rgba(255, 255, 255, 0.92);
+  --bg-footer: #ffffff;
   --bg-modal: #ffffff;
   --bg-modal-footer: #f8fafc;
   --bg-input: #ffffff;
   --bg-input-focus: #ffffff;
   --border-input: #cbd5e1;
-  --bg-btn-secondary: rgba(15, 23, 42, 0.05);
-  --bg-btn-secondary-hover: rgba(15, 23, 42, 0.09);
-  --bg-table-th: rgba(241, 245, 249, 0.95);
-  --bg-table-hover: rgba(241, 245, 249, 0.65);
-  --border-table-row: rgba(226, 232, 240, 0.9);
-  --bg-auth-card: rgba(255, 255, 255, 0.95);
-  --bg-user-card: rgba(15, 23, 42, 0.04);
-  --border-modal: rgba(226, 232, 240, 0.9);
+  --bg-btn-secondary: #f1f5f9;
+  --bg-btn-secondary-hover: #e2e8f0;
+  --bg-table-th: #f8fafc;
+  --bg-table-hover: #f8fafc;
+  --border-table-row: #f1f5f9;
+  --bg-auth-card: rgba(255, 255, 255, 0.98);
+  --bg-user-card: #f8fafc;
+  --border-modal: #e2e8f0;
 }
 
 html.theme-switching *,
@@ -935,6 +945,343 @@ body::before {
   .profile-grid-container {
     grid-template-columns: 1fr !important;
   }
+
+  .kpi-grid-6 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .vehicle-type-split {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+.vehicle-type-split {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 2rem;
+  align-items: center;
+}
+
+.dashboard-bottom-split {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media screen and (max-width: 1100px) {
+  .dashboard-bottom-split {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ==========================================================================
+   Vehicle Schedule Matrix (Lịch xe theo ngày)
+   ========================================================================== */
+.schedule-matrix-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+
+.schedule-matrix-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: max-content;
+  min-width: 100%;
+}
+
+.schedule-matrix-table th,
+.schedule-matrix-table td {
+  border-right: 1px solid var(--border-table-row);
+  border-bottom: 1px solid var(--border-table-row);
+}
+
+.schedule-matrix-table tr:last-child td {
+  border-bottom: none;
+}
+
+.schedule-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: var(--bg-secondary);
+  min-width: 168px;
+  max-width: 200px;
+  padding: 0.625rem 0.875rem;
+  border-right: 2px solid var(--border-color) !important;
+}
+
+.schedule-matrix-table thead th.schedule-sticky-col {
+  z-index: 6;
+  background: var(--bg-table-th);
+}
+
+.schedule-day-header {
+  min-width: 38px;
+  padding: 0.55rem 0.25rem;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--bg-table-th);
+  white-space: nowrap;
+}
+
+.schedule-day-header.is-today {
+  color: var(--accent-blue);
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.schedule-cell {
+  min-width: 38px;
+  height: 48px;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.12s ease, transform 0.12s ease;
+  user-select: none;
+}
+
+.schedule-cell:hover {
+  filter: brightness(0.94);
+  box-shadow: inset 0 0 0 2px rgba(59, 130, 246, 0.55);
+}
+
+.schedule-cell-available {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+.schedule-cell-in-progress {
+  background: rgba(59, 130, 246, 0.2);
+  color: #2563eb;
+}
+
+.schedule-cell-completed {
+  background: rgba(6, 182, 212, 0.16);
+  color: #0891b2;
+}
+
+.schedule-cell-maintenance {
+  background: rgba(139, 92, 246, 0.16);
+  color: #7c3aed;
+}
+
+.schedule-cell-decommissioned {
+  background: rgba(100, 116, 139, 0.18);
+  color: var(--text-dim);
+}
+
+[data-theme='dark'] .schedule-cell-available {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
+[data-theme='dark'] .schedule-cell-in-progress {
+  background: rgba(59, 130, 246, 0.24);
+  color: #60a5fa;
+}
+
+[data-theme='dark'] .schedule-cell-completed {
+  background: rgba(6, 182, 212, 0.2);
+  color: #22d3ee;
+}
+
+[data-theme='dark'] .schedule-cell-maintenance {
+  background: rgba(139, 92, 246, 0.22);
+  color: #a78bfa;
+}
+
+/* ==========================================================================
+   Enhanced SaaS Dashboard & Navigation Components
+   ========================================================================== */
+.sidebar-section-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-dim);
+  padding: 0.625rem 0.875rem 0.25rem;
+  user-select: none;
+}
+
+.vms-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.vms-page-header-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--text-main);
+  margin: 0;
+  line-height: 1.25;
+}
+
+.vms-page-header-subtitle {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin: 0.25rem 0 0 0;
+}
+
+.vms-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-dim);
+  min-width: 0;
+}
+
+.vms-breadcrumb-current {
+  color: var(--text-main);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpi-grid-6 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media screen and (max-width: 560px) {
+  .kpi-grid-6 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+.kpi-accent-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 1.125rem 1.25rem;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.kpi-accent-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--kpi-accent, var(--accent-blue));
+}
+
+.kpi-accent-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-glow);
+}
+
+.kpi-accent-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.period-filter-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.period-pill-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.period-pill {
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid var(--border-color);
+  background: var(--bg-pill);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: var(--font-sans);
+}
+
+.period-pill:hover {
+  background: var(--bg-pill-hover);
+  color: var(--text-main);
+}
+
+.period-pill.active {
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--accent-blue);
+  border-color: rgba(59, 130, 246, 0.45);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.15);
+}
+
+[data-theme='light'] .badge-neutral {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #e2e8f0;
+}
+
+[data-theme='light'] .badge-success {
+  color: #059669;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+[data-theme='light'] .badge-warning {
+  color: #d97706;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+[data-theme='light'] .badge-info {
+  color: #2563eb;
+  background: rgba(59, 130, 246, 0.12);
+}
+
+[data-theme='light'] .badge-danger {
+  color: #e11d48;
+  background: rgba(244, 63, 94, 0.12);
+}
+
+[data-theme='light'] .badge-purple {
+  color: #7c3aed;
+  background: rgba(139, 92, 246, 0.12);
+}
+
+[data-theme='light'] .skeleton {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
 }
 
 

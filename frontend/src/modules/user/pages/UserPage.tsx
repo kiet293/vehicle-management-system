@@ -7,6 +7,7 @@ import { Modal } from '../../../components/common/Modal';
 import { ConfirmModal } from '../../../components/common/ConfirmModal';
 import { TableSkeleton } from '../../../components/common/Skeleton';
 import { EmptyState } from '../../../components/common/EmptyState';
+import { Pagination, usePagination } from '../../../components/common/Pagination';
 import {
   Users,
   UserPlus,
@@ -51,6 +52,12 @@ export const UserPage: React.FC = () => {
   // Lock confirm modal
   const [lockingUser, setLockingUser] = useState<User | null>(null);
   const [isLocking, setIsLocking] = useState(false);
+
+  const userPagination = usePagination(users, 10);
+
+  useEffect(() => {
+    userPagination.setCurrentPage(1);
+  }, [search, roleFilter]);
 
   const fetchUsers = async () => {
     setIsLoading(true);
@@ -367,6 +374,7 @@ export const UserPage: React.FC = () => {
           />
         )
       ) : (
+        <>
         <div className="data-table-container">
           <table className="data-table data-table-compact" style={{ tableLayout: 'fixed', width: '100%' }}>
             <thead>
@@ -381,7 +389,7 @@ export const UserPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
+              {userPagination.paginatedItems.map((u) => (
                 <tr key={u.id}>
                   <td className="mono" style={{ color: 'var(--text-dim)', fontWeight: 600 }}>
                     #{u.id}
@@ -500,6 +508,16 @@ export const UserPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={userPagination.currentPage}
+          totalPages={userPagination.totalPages}
+          totalItems={userPagination.totalItems}
+          pageSize={userPagination.pageSize}
+          onPageChange={userPagination.setCurrentPage}
+          onPageSizeChange={userPagination.setPageSize}
+          itemLabel="nhân sự"
+        />
+        </>
       )}
 
       {/* Add / Edit Modal */}

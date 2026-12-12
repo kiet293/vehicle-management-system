@@ -8,6 +8,7 @@ import { Modal } from '../../../components/common/Modal';
 import { ConfirmModal } from '../../../components/common/ConfirmModal';
 import { TableSkeleton } from '../../../components/common/Skeleton';
 import { EmptyState } from '../../../components/common/EmptyState';
+import { Pagination, usePagination } from '../../../components/common/Pagination';
 import {
   Receipt,
   Plus,
@@ -97,16 +98,23 @@ export const CostPage: React.FC = () => {
   const fetchCosts = async () => {
     setIsLoading(true);
     try {
+      const trimmedSearch = search.trim();
+      const isCodeSearch = trimmedSearch.toUpperCase().startsWith('GD-');
       const data = await costService.getCosts(
         selectedVehicleId === 'ALL' ? undefined : selectedVehicleId,
         selectedCostType === 'ALL' ? undefined : selectedCostType,
         fromDate || undefined,
         toDate || undefined,
         undefined,
-        search
+        isCodeSearch ? undefined : search
       );
       // Tài xế chỉ thấy chi phí vận hành của (các) xe đang được bàn giao cho mình
-      setCosts(isDriver ? data.filter((c) => myVehicleIds.includes(c.vehicleId)) : data);
+      let filtered = isDriver ? data.filter((c) => myVehicleIds.includes(c.vehicleId)) : data;
+      if (isCodeSearch) {
+        const needle = trimmedSearch.toUpperCase();
+        filtered = filtered.filter((c) => `GD-${String(c.id).padStart(4, '0')}`.includes(needle));
+      }
+      setCosts(filtered);
     } catch {
       showToast('error', 'Không thể tải danh sách chi phí');
     } finally {
@@ -315,6 +323,12 @@ export const CostPage: React.FC = () => {
     return costs.reduce((sum, item) => sum + Number(item.amount), 0);
   }, [costs]);
 
+  const costPagination = usePagination(costs, 10);
+
+  useEffect(() => {
+    costPagination.setCurrentPage(1);
+  }, [search, selectedVehicleId, selectedCostType, fromDate, toDate]);
+
   const getCostTypeBadge = (t: CostType) => {
     if (t === 'FUEL') {
       return <span className="badge badge-info"><Fuel size={12} /> XĂNG DẦU</span>;
@@ -366,7 +380,7 @@ export const CostPage: React.FC = () => {
           />
           <input
             type="text"
-            placeholder="Tìm theo biển số, ghi chú, đơn vị, mã hóa đơn..."
+            placeholder="Tìm theo mã GD, biển số, ghi chú, đơn vị, mã hóa đơn..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="form-input"
@@ -430,7 +444,7 @@ export const CostPage: React.FC = () => {
 
       {/* Expense Table */}
       {isLoading ? (
-        <TableSkeleton rows={6} columns={7} />
+        <TableSkeleton rows={6} columns={10} />
       ) : costs.length === 0 ? (
         <EmptyState
           icon={<Receipt size={28} />}
@@ -440,10 +454,13 @@ export const CostPage: React.FC = () => {
           onAction={openAddModal}
         />
       ) : (
+        <>
         <div className="data-table-container">
           <table className="data-table">
             <thead>
               <tr>
+                <th style={{ width: '56px', textAlign: 'center' }}>STT</th>
+                <th style={{ width: '112px' }}>Mã GD</th>
                 <th style={{ width: '110px' }}>Ngày chi</th>
                 <th>Phương tiện</th>
                 <th>Khoản mục</th>
@@ -455,8 +472,14 @@ export const CostPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {costs.map((c) => (
+              {costPagination.paginatedItems.map((c, idx) => (
                 <tr key={c.id}>
+                  <td className="mono" style={{ textAlign: 'center', fontWeight: 700, color: 'var(--text-dim)' }}>
+                    {costPagination.startIndex + idx + 1}
+                  </td>
+                  <td className="mono" style={{ fontWeight: 700, color: 'var(--accent-blue)', whiteSpace: 'nowrap' }}>
+                    GD-{String(c.id).padStart(4, '0')}
+                  </td>
                   <td className="mono" style={{ color: 'var(--text-muted)' }}>
                     {new Date(c.costDate).toLocaleDateString('vi-VN')}
                   </td>
@@ -540,7 +563,7 @@ export const CostPage: React.FC = () => {
             {/* Dynamic Table Footer Summary */}
             <tfoot>
               <tr>
-                <td colSpan={3} style={{ textAlign: 'right', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
+                <td colSpan={5} style={{ textAlign: 'right', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
                   Tổng cộng chi phí ({costs.length} phiếu):
                 </td>
                 <td className="mono" style={{ fontSize: '1.125rem', fontWeight: 800, color: 'var(--accent-blue)' }}>
@@ -551,6 +574,16 @@ export const CostPage: React.FC = () => {
             </tfoot>
           </table>
         </div>
+        <Pagination
+          currentPage={costPagination.currentPage}
+          totalPages={costPagination.totalPages}
+          totalItems={costPagination.totalItems}
+          pageSize={costPagination.pageSize}
+          onPageChange={costPagination.setCurrentPage}
+          onPageSizeChange={costPagination.setPageSize}
+          itemLabel="phiếu chi"
+        />
+        </>
       )}
 
       {/* Add Cost Modal */}
