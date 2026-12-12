@@ -105,8 +105,8 @@ public class VehicleController {
             @PathVariable Long id,
             @Valid @RequestBody ReturnVehicleRequest request) {
         VehicleDTO returned = vehicleService.returnVehicle(id, request);
-        String msg = returned.getStatus() == VehicleStatus.MAINTENANCE
-                ? "Bàn giao xe thành công! Xe đã đạt ngưỡng định mức và được chuyển sang trạng thái BẢO DƯỠNG."
+        String msg = returned.getStatus() == VehicleStatus.MAINTENANCE_DUE
+                ? "Đã trả xe. Xe đến hạn bảo dưỡng, chờ quản lý hoặc quản trị viên đưa vào xưởng."
                 : "Bàn giao lại xe thành công! Xe đã sẵn sàng đón chuyến mới.";
         return ResponseEntity.ok(ApiResponse.success(msg, returned));
     }

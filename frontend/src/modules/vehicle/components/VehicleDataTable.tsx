@@ -150,6 +150,7 @@ export const VehicleDataTable: React.FC<VehicleDataTableProps> = ({
                     onAssign={onAssign}
                     onReturn={onReturn}
                     onFinishMaintenance={onFinishMaintenance}
+                    onChangeStatus={onChangeStatus}
                     onEdit={onEdit}
                     onDelete={onDelete}
                     onViewTrips={onViewTrips}

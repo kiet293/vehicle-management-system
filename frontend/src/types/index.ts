@@ -22,7 +22,7 @@ export interface LoginResponse {
 }
 
 export type VehicleType = 'SEDAN' | 'SUV' | 'PICKUP' | 'VAN' | 'TRUCK';
-export type VehicleStatus = 'AVAILABLE' | 'IN_USE' | 'MAINTENANCE' | 'DECOMMISSIONED';
+export type VehicleStatus = 'AVAILABLE' | 'IN_USE' | 'MAINTENANCE_DUE' | 'MAINTENANCE' | 'DECOMMISSIONED';
 
 export type TripStatus = 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 

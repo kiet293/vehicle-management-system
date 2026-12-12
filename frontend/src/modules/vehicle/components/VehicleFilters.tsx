@@ -90,7 +90,8 @@ export const VehicleFilters: React.FC<VehicleFiltersProps> = ({
           <option value="ALL">Tất cả</option>
           <option value="AVAILABLE">Sẵn sàng</option>
           <option value="IN_USE">Đang chạy</option>
-          <option value="MAINTENANCE">Bảo dưỡng</option>
+          <option value="MAINTENANCE_DUE">Đến hạn bảo dưỡng</option>
+          <option value="MAINTENANCE">Đang bảo dưỡng</option>
           <option value="DECOMMISSIONED">Ngừng chạy</option>
         </select>
       </div>

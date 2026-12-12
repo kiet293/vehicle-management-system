@@ -164,7 +164,7 @@ public class VehicleService {
         if (vehicle.getStatus() != VehicleStatus.AVAILABLE) {
             throw new BadRequestException("Chỉ xe đang ở trạng thái SẴN SÀNG mới có thể bàn giao cho tài xế");
         }
-        if (vehicle.isMaintenanceDue()) {
+        if (vehicle.getStatus() == VehicleStatus.MAINTENANCE_DUE || vehicle.getStatus() == VehicleStatus.MAINTENANCE || vehicle.isMaintenanceDue()) {
             throw new BadRequestException(String.format(
                     "Xe đã đến hạn bảo dưỡng sau %d km kể từ lần bảo dưỡng gần nhất; không thể bàn giao trước khi hoàn tất bảo dưỡng.",
                     vehicle.getKmSinceLastMaintenance()
@@ -224,9 +224,9 @@ public class VehicleService {
         // Check maintenance threshold: every 5000 km
         int kmSinceLastMaintenance = vehicle.getKmSinceLastMaintenance();
         if (vehicle.isMaintenanceDue()) {
-            vehicle.setStatus(VehicleStatus.MAINTENANCE);
+            vehicle.setStatus(VehicleStatus.MAINTENANCE_DUE);
             emailClient.sendMaintenanceAlert(vehicle.getLicensePlate(), vehicle.getCurrentOdometer(), vehicle.getLastMaintenanceOdometer());
-            log.warn("Vehicle {} has exceeded maintenance interval ({} km since last). Set to MAINTENANCE.",
+            log.warn("Vehicle {} has reached maintenance interval ({} km since last). Set to MAINTENANCE_DUE.",
                     vehicle.getLicensePlate(), kmSinceLastMaintenance);
         } else {
             vehicle.setStatus(VehicleStatus.AVAILABLE);
@@ -317,6 +317,12 @@ public class VehicleService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phương tiện với ID: " + id));
 
         // If completing maintenance, update lastMaintenanceOdometer to current odometer
+        if (vehicle.getStatus() == VehicleStatus.MAINTENANCE_DUE && status != VehicleStatus.MAINTENANCE) {
+            throw new BadRequestException("Xe đến hạn bảo dưỡng cần được đưa vào xưởng trước khi xác nhận hoàn tất");
+        }
+        if (vehicle.getStatus() == VehicleStatus.MAINTENANCE && status != VehicleStatus.AVAILABLE) {
+            throw new BadRequestException("Xe đang bảo dưỡng chỉ có thể chuyển sang SẴN SÀNG khi hoàn tất");
+        }
         if (vehicle.getStatus() == VehicleStatus.MAINTENANCE && status == VehicleStatus.AVAILABLE) {
             vehicle.setLastMaintenanceOdometer(vehicle.getCurrentOdometer());
         }

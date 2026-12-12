@@ -17,6 +17,9 @@ const getMenuTarget = (status: VehicleStatus): MenuTarget | null => {
   if (status === 'AVAILABLE') {
     return { status: 'MAINTENANCE', label: 'Đưa vào bảo dưỡng' };
   }
+  if (status === 'MAINTENANCE_DUE') {
+    return { status: 'MAINTENANCE', label: 'Đưa vào bảo dưỡng' };
+  }
   if (status === 'MAINTENANCE') {
     return { status: 'AVAILABLE', label: 'Xong bảo dưỡng' };
   }
