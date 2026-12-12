@@ -50,6 +50,9 @@ jobs:
     needs: ci
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    concurrency:
+      group: vms-production-deploy
+      cancel-in-progress: false
 
     steps:
       - name: Deploy via SSH to VPS
