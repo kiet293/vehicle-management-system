@@ -35,6 +35,20 @@ public class CostController {
     private final CostService costService;
     private final OcrService ocrService;
 
+    private Long driverScope(HttpServletRequest request, Long requestedDriverId) {
+        return "DRIVER".equals(request.getAttribute("costUserRole"))
+                ? (Long) request.getAttribute("costUserId") : requestedDriverId;
+    }
+
+    private void checkOwner(HttpServletRequest request, Long id) {
+        if ("DRIVER".equals(request.getAttribute("costUserRole"))) {
+            CostDTO cost = costService.getCostById(id);
+            if (!java.util.Objects.equals(cost.getDriverId(), request.getAttribute("costUserId"))) {
+                throw new com.vms.cost.exception.ResourceNotFoundException("Không tìm thấy phiếu chi");
+            }
+        }
+    }
+
     @GetMapping
     public ResponseEntity<ApiResponse<List<CostDTO>>> getAllCosts(
             @RequestParam(required = false) Long vehicleId,
@@ -42,8 +56,8 @@ public class CostController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @RequestParam(required = false) Long driverId,
-            @RequestParam(required = false) String search) {
-        List<CostDTO> list = costService.getAllCosts(vehicleId, costType, fromDate, toDate, driverId, search);
+            @RequestParam(required = false) String search, HttpServletRequest request) {
+        List<CostDTO> list = costService.getAllCosts(vehicleId, costType, fromDate, toDate, driverScope(request, driverId), search);
         return ResponseEntity.ok(ApiResponse.success(list));
     }
 
@@ -56,20 +70,26 @@ public class CostController {
             @RequestParam(required = false) Long driverId,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size, HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success(
-                costService.getCostsPaged(vehicleId, costType, fromDate, toDate, driverId, search, page, size)));
+                costService.getCostsPaged(vehicleId, costType, fromDate, toDate, driverScope(request, driverId), search, page, size)));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<CostDTO>> getCostById(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<CostDTO>> getCostById(@PathVariable Long id, HttpServletRequest request) {
+        checkOwner(request, id);
         CostDTO cost = costService.getCostById(id);
         return ResponseEntity.ok(ApiResponse.success(cost));
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<CostDTO>> createCost(@RequestBody CreateCostRequest request) {
-        CostDTO created = costService.createCost(request);
+    public ResponseEntity<ApiResponse<CostDTO>> createCost(@RequestBody CreateCostRequest costRequest, HttpServletRequest request) {
+        if ("DRIVER".equals(request.getAttribute("costUserRole"))) {
+            costRequest.setDriverId((Long) request.getAttribute("costUserId"));
+            costRequest.setDriverName((String) request.getAttribute("costUserName"));
+            costRequest.setDriverEmail((String) request.getAttribute("costUserEmail"));
+        }
+        CostDTO created = costService.createCost(costRequest);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Đã ghi nhận phiếu chi phí cho xe " + created.getVehiclePlate(), created));
     }
@@ -77,13 +97,15 @@ public class CostController {
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<CostDTO>> updateCost(
             @PathVariable Long id,
-            @RequestBody UpdateCostRequest request) {
-        CostDTO updated = costService.updateCost(id, request);
+            @RequestBody UpdateCostRequest costRequest, HttpServletRequest request) {
+        checkOwner(request, id);
+        CostDTO updated = costService.updateCost(id, costRequest);
         return ResponseEntity.ok(ApiResponse.success("Cập nhật phiếu chi thành công!", updated));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> deleteCost(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>> deleteCost(@PathVariable Long id, HttpServletRequest request) {
+        checkOwner(request, id);
         costService.deleteCost(id);
         return ResponseEntity.ok(ApiResponse.success("Đã xóa phiếu chi thành công!", null));
     }
@@ -91,8 +113,8 @@ public class CostController {
     @GetMapping("/summary")
     public ResponseEntity<ApiResponse<CostSummaryDTO>> getSummary(
             @RequestParam(required = false) Integer year,
-            @RequestParam(required = false) Integer month) {
-        CostSummaryDTO summary = costService.getSummary(year, month);
+            @RequestParam(required = false) Integer month, HttpServletRequest request) {
+        CostSummaryDTO summary = costService.getSummary(year, month, driverScope(request, null));
         return ResponseEntity.ok(ApiResponse.success(summary));
     }
 

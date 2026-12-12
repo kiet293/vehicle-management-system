@@ -13,6 +13,15 @@ public class AppConfig {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(10000);
         factory.setReadTimeout(20000);
-        return new RestTemplate(factory);
+        RestTemplate client = new RestTemplate(factory);
+        client.getInterceptors().add((request, body, execution) -> {
+            var attributes = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+            if (attributes instanceof org.springframework.web.context.request.ServletRequestAttributes servlet) {
+                String authorization = servlet.getRequest().getHeader("Authorization");
+                if (authorization != null) request.getHeaders().set("Authorization", authorization);
+            }
+            return execution.execute(request, body);
+        });
+        return client;
     }
 }

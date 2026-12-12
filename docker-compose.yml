@@ -166,6 +166,7 @@ services:
       DB_NAME: cost_db
       DB_USERNAME: ${DB_USERNAME:-vms_user}
       DB_PASSWORD: ${DB_PASSWORD:-vms_password}
+      JWT_SECRET: ${JWT_SECRET:-placeholder_jwt_secret_key_minimum_32_characters}
       EMAIL_SERVICE_URL: http://email-service:8084
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}

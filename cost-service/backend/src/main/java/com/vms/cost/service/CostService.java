@@ -188,9 +188,10 @@ public class CostService {
         costRepository.deleteById(id);
     }
 
-    public CostSummaryDTO getSummary(Integer targetYear, Integer targetMonth) {
+    public CostSummaryDTO getSummary(Integer targetYear, Integer targetMonth, Long driverId) {
         int year = targetYear != null ? targetYear : LocalDate.now().getYear();
-        List<Cost> allCosts = costRepository.findAll();
+        List<Cost> allCosts = driverId == null ? costRepository.findAll()
+                : costRepository.findAll(buildFilterSpec(null, null, null, null, driverId, null));
 
         List<Cost> yearCosts = allCosts.stream()
                 .filter(c -> c.getCostDate().getYear() == year)
