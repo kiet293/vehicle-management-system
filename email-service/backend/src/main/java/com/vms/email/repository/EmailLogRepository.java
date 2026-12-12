@@ -1,40 +1,41 @@
 package com.vms.email.repository;
 
 import com.vms.email.entity.EmailLog;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Repository
+@RequiredArgsConstructor
 public class EmailLogRepository {
 
-    private final List<EmailLog> logs = new CopyOnWriteArrayList<>();
+    private final EmailLogJpaRepository jpaRepository;
 
     public EmailLog save(EmailLog log) {
-        logs.add(0, log); // Add newest first
-        if (logs.size() > 500) {
-            logs.remove(logs.size() - 1);
+        if (log.getId() == null) {
+            log.setId(UUID.randomUUID().toString());
         }
-        return log;
+        if (log.getSentAt() == null) {
+            log.setSentAt(LocalDateTime.now());
+        }
+        return jpaRepository.save(log);
     }
 
     public List<EmailLog> findAll() {
-        return Collections.unmodifiableList(new ArrayList<>(logs));
+        return jpaRepository.findAllByOrderBySentAtDesc();
     }
 
     public List<EmailLog> findRecent(int limit) {
-        return logs.stream().limit(limit).collect(Collectors.toList());
+        int safeLimit = Math.max(1, limit);
+        return jpaRepository.findByOrderBySentAtDesc(PageRequest.of(0, safeLimit));
     }
 
     public List<EmailLog> findPastDays(int days) {
         LocalDateTime cutoff = LocalDateTime.now().minusDays(days);
-        return logs.stream()
-                .filter(l -> l.getSentAt() != null && l.getSentAt().isAfter(cutoff))
-                .collect(Collectors.toList());
+        return jpaRepository.findBySentAtAfterOrderBySentAtDesc(cutoff);
     }
 }

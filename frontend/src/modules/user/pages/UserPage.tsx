@@ -351,7 +351,7 @@ export const UserPage: React.FC = () => {
 
       {/* Table Data */}
       {isLoading ? (
-        <TableSkeleton rows={5} columns={8} />
+        <TableSkeleton rows={5} columns={7} />
       ) : users.length === 0 ? (
         search || roleFilter !== 'ALL' ? (
           <EmptyState
@@ -376,18 +376,16 @@ export const UserPage: React.FC = () => {
       ) : (
         <>
         <div className="data-table-container">
-          <table className="data-table">
+          <table className="data-table data-table-compact" style={{ tableLayout: 'fixed', width: '100%' }}>
             <thead>
               <tr>
-                <th style={{ width: '80px' }}>Mã NV</th>
-                <th>Họ và tên</th>
-                <th>Tên đăng nhập</th>
-                <th>Email</th>
-                <th>Số điện thoại</th>
-                <th>Vai trò</th>
-                <th>Hạng bằng lái</th>
-                <th>Trạng thái</th>
-                <th style={{ textAlign: 'right' }}>Thao tác</th>
+                <th style={{ width: '62px' }}>Mã NV</th>
+                <th style={{ width: '22%' }}>Nhân sự</th>
+                <th style={{ width: '26%' }}>Liên hệ</th>
+                <th style={{ width: '132px' }}>Vai trò</th>
+                <th style={{ width: '82px', textAlign: 'center' }}>Bằng lái</th>
+                <th style={{ width: '124px' }}>Trạng thái</th>
+                <th style={{ width: '100px', textAlign: 'right', whiteSpace: 'nowrap' }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -396,20 +394,56 @@ export const UserPage: React.FC = () => {
                   <td className="mono" style={{ color: 'var(--text-dim)', fontWeight: 600 }}>
                     #{u.id}
                   </td>
-                  <td style={{ fontWeight: 600, color: 'var(--text-main)' }}>
-                    {u.fullName}
+                  <td style={{ overflow: 'hidden' }}>
+                    <div
+                      title={u.fullName}
+                      style={{
+                        fontWeight: 600,
+                        color: 'var(--text-main)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {u.fullName}
+                    </div>
+                    <div
+                      className="mono"
+                      title={u.username}
+                      style={{
+                        fontSize: '0.75rem',
+                        color: 'var(--accent-cyan)',
+                        marginTop: '2px',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      @{u.username}
+                    </div>
                   </td>
-                  <td className="mono" style={{ color: 'var(--accent-cyan)' }}>
-                    {u.username}
-                  </td>
-                  <td style={{ color: 'var(--text-muted)' }}>
-                    {u.email}
-                  </td>
-                  <td className="mono" style={{ color: 'var(--text-muted)' }}>
-                    {u.phone || '—'}
+                  <td style={{ overflow: 'hidden' }}>
+                    <div
+                      title={u.email}
+                      style={{
+                        color: 'var(--text-muted)',
+                        fontSize: '0.82rem',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {u.email}
+                    </div>
+                    <div
+                      className="mono"
+                      style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '2px' }}
+                    >
+                      {u.phone || '—'}
+                    </div>
                   </td>
                   <td>{getRoleBadge(u.role)}</td>
-                  <td>
+                  <td style={{ textAlign: 'center' }}>
                     {u.role === 'DRIVER' ? (
                       <span className="badge badge-neutral" style={{ fontWeight: 700 }}>
                         {u.driverLicenseClass || 'B2'}
@@ -429,25 +463,31 @@ export const UserPage: React.FC = () => {
                       </span>
                     )}
                   </td>
-                  <td style={{ textAlign: 'right' }}>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <div style={{ display: 'inline-flex', gap: '0.375rem' }}>
                       <button
+                        type="button"
                         onClick={() => openEditModal(u)}
                         disabled={isManager && u.role === 'ADMIN'}
                         className="btn btn-secondary btn-icon"
                         style={{
+                          width: '32px',
+                          height: '32px',
                           opacity: isManager && u.role === 'ADMIN' ? 0.35 : 1,
                           cursor: isManager && u.role === 'ADMIN' ? 'not-allowed' : 'pointer',
                         }}
                         title={isManager && u.role === 'ADMIN' ? 'Điều phối viên không có quyền chỉnh sửa Admin' : 'Chỉnh sửa hồ sơ'}
                       >
-                        <Edit size={16} />
+                        <Edit size={15} />
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleToggleStatus(u)}
                         disabled={(isManager && u.role === 'ADMIN') || currentUser?.id === u.id}
                         className={`btn ${u.status === 'ACTIVE' ? 'btn-danger' : 'btn-secondary'} btn-icon`}
                         style={{
+                          width: '32px',
+                          height: '32px',
                           opacity: (isManager && u.role === 'ADMIN') || currentUser?.id === u.id ? 0.35 : 1,
                           cursor: (isManager && u.role === 'ADMIN') || currentUser?.id === u.id ? 'not-allowed' : 'pointer',
                         }}
@@ -459,7 +499,7 @@ export const UserPage: React.FC = () => {
                               : u.status === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'
                         }
                       >
-                        {u.status === 'ACTIVE' ? <Lock size={16} /> : <Unlock size={16} color="var(--accent-emerald)" />}
+                        {u.status === 'ACTIVE' ? <Lock size={15} /> : <Unlock size={15} color="var(--accent-emerald)" />}
                       </button>
                     </div>
                   </td>

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="720" viewBox="0 0 560 720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect width="560" height="720" fill="#e2e8f0"/>
+  <rect x="30" y="24" width="500" height="672" rx="14" fill="url(#bg)" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+
+  <!-- Header -->
+  <rect x="30" y="24" width="500" height="94" rx="14" fill="#0f4c81"/>
+  <rect x="30" y="96" width="500" height="22" fill="#0f4c81"/>
+  <text x="280" y="64" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#ffffff" letter-spacing="1">PETROLIMEX HÀ NỘI</text>
+  <text x="280" y="88" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#bae6fd">Cửa hàng Xăng dầu Số 03 • MST: 0100107370</text>
+  <text x="280" y="108" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#e0f2fe">HÓA ĐƠN GIÁ TRỊ GIA TĂNG (BẢN THỂ HIỆN ĐIỆN TỬ)</text>
+
+  <!-- Meta Info -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#334155">
+    <text x="58" y="154" font-weight="700" fill="#0f172a">Số hóa đơn:</text>
+    <text x="195" y="154" font-family="Consolas, monospace" font-weight="700" fill="#0284c7">1C26TPL-0008492</text>
+
+    <text x="58" y="180" font-weight="700" fill="#0f172a">Biển kiểm soát:</text>
+    <text x="195" y="180" font-family="Consolas, monospace" font-weight="700" fill="#0f172a">29A-888.88</text>
+
+    <text x="58" y="206" font-weight="700" fill="#0f172a">Tài xế nhận hàng:</text>
+    <text x="195" y="206">Nguyễn Văn An</text>
+
+    <text x="58" y="232" font-weight="700" fill="#0f172a">Công-tơ-mét:</text>
+    <text x="195" y="232" font-family="Consolas, monospace">14.500 km</text>
+
+    <text x="58" y="258" font-weight="700" fill="#0f172a">Hình thức TT:</text>
+    <text x="195" y="258">Thẻ doanh nghiệp / Chuyển khoản</text>
+  </g>
+
+  <line x1="56" y1="282" x2="504" y2="282" stroke="#cbd5e1" stroke-dasharray="6,4" stroke-width="1.5"/>
+
+  <!-- Table Header -->
+  <rect x="56" y="298" width="448" height="34" rx="6" fill="#f1f5f9"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#475569">
+    <text x="70" y="320">MẶT HÀNG</text>
+    <text x="260" y="320" text-anchor="end">SỐ LƯỢNG</text>
+    <text x="365" y="320" text-anchor="end">ĐƠN GIÁ</text>
+    <text x="490" y="320" text-anchor="end">THÀNH TIỀN</text>
+  </g>
+
+  <!-- Line Item -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#0f172a">
+    <text x="70" y="362" font-weight="600">Xăng RON 95-III</text>
+    <text x="70" y="382" font-size="11.5" fill="#64748b">Trụ bơm số 04 • Đổ đầy bình</text>
+    <text x="260" y="362" text-anchor="end" font-family="Consolas, monospace">38,64 L</text>
+    <text x="365" y="362" text-anchor="end" font-family="Consolas, monospace">22.000 ₫</text>
+    <text x="490" y="362" text-anchor="end" font-family="Consolas, monospace" font-weight="700">850.000 ₫</text>
+  </g>
+
+  <line x1="56" y1="406" x2="504" y2="406" stroke="#cbd5e1" stroke-width="1"/>
+
+  <!-- Totals -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#334155">
+    <text x="270" y="438">Cộng tiền hàng (đã gồm VAT):</text>
+    <text x="490" y="438" text-anchor="end" font-family="Consolas, monospace">850.000 ₫</text>
+
+    <text x="270" y="464">Thuế suất GTGT (10%):</text>
+    <text x="490" y="464" text-anchor="end" font-family="Consolas, monospace">77.273 ₫</text>
+  </g>
+
+  <rect x="56" y="484" width="448" height="54" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="76" y="517" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#065f46">TỔNG TIỀN THANH TOÁN</text>
+  <text x="484" y="518" text-anchor="end" font-family="Consolas, monospace" font-size="22" font-weight="800" fill="#059669">850.000 ₫</text>
+
+  <!-- Stamp -->
+  <g transform="translate(360, 560) rotate(-12)">
+    <rect x="0" y="0" width="132" height="48" rx="8" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="4,2"/>
+    <text x="66" y="23" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#059669">ĐÃ THANH TOÁN</text>
+    <text x="66" y="40" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#047857">VMS VERIFIED</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="58" y="592" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#64748b">Chứng từ điện tử lưu trữ tại hệ thống VMS</text>
+  <text x="58" y="612" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#64748b">Mã tra cứu: PLM-88888-RON95-OK</text>
+  <line x1="56" y1="646" x2="504" y2="646" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="280" y="672" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#94a3b8">Cảm ơn Quý khách đã sử dụng dịch vụ • Petrolimex Việt Nam</text>
+</svg>

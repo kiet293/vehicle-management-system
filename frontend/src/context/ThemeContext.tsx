@@ -22,12 +22,22 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   });
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
+    root.setAttribute('data-theme', theme);
+    void root.offsetHeight;
+    const rafId = window.requestAnimationFrame(() => {
+      root.classList.remove('theme-switching');
+    });
     try {
       localStorage.setItem('vms_theme', theme);
     } catch {
       // Ignore localStorage write error if in private mode
     }
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      root.classList.remove('theme-switching');
+    };
   }, [theme]);
 
   const toggleTheme = () => {

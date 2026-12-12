@@ -12,6 +12,9 @@ import com.vms.vehicle.repository.VehicleSpecifications;
 import com.vms.vehicle.repository.VehicleTripRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,10 +33,21 @@ public class VehicleService {
     private final EmailClient emailClient;
 
     public List<VehicleDTO> getAllVehicles(VehicleStatus status, String brand, String search, Long assignedDriverId) {
-        return vehicleRepository.findAll(VehicleSpecifications.filterBy(status, brand, search, assignedDriverId)).stream()
-                .sorted((a, b) -> Long.compare(b.getId(), a.getId()))
+        return vehicleRepository.findAll(
+                        VehicleSpecifications.filterBy(status, brand, search, assignedDriverId),
+                        Sort.by(Sort.Direction.DESC, "id"))
+                .stream()
                 .map(VehicleDTO::fromEntity)
                 .collect(Collectors.toList());
+    }
+
+    public Page<VehicleDTO> getVehiclesPaged(VehicleStatus status, String brand, String search, Long assignedDriverId, int page, int size) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(100, Math.max(1, size));
+        return vehicleRepository.findAll(
+                        VehicleSpecifications.filterBy(status, brand, search, assignedDriverId),
+                        PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "id")))
+                .map(VehicleDTO::fromEntity);
     }
 
     public List<String> getBrands() {

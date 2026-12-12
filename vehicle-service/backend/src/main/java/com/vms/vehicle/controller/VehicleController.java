@@ -6,6 +6,7 @@ import com.vms.vehicle.entity.VehicleStatus;
 import com.vms.vehicle.service.VehicleService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,6 +28,18 @@ public class VehicleController {
             @RequestParam(required = false) Long assignedDriverId) {
         List<VehicleDTO> list = vehicleService.getAllVehicles(status, brand, search, assignedDriverId);
         return ResponseEntity.ok(ApiResponse.success(list));
+    }
+
+    @GetMapping("/paged")
+    public ResponseEntity<ApiResponse<Page<VehicleDTO>>> getVehiclesPaged(
+            @RequestParam(required = false) VehicleStatus status,
+            @RequestParam(required = false) String brand,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Long assignedDriverId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(ApiResponse.success(
+                vehicleService.getVehiclesPaged(status, brand, search, assignedDriverId, page, size)));
     }
 
     @GetMapping("/brands")

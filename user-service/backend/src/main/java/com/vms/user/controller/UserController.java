@@ -8,6 +8,7 @@ import com.vms.user.dto.UserDTO;
 import com.vms.user.entity.Role;
 import com.vms.user.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +29,17 @@ public class UserController {
             @RequestHeader(value = "Authorization", required = false) String tokenHeader) {
         List<UserDTO> users = userService.getAllUsers(role, search, tokenHeader);
         return ResponseEntity.ok(ApiResponse.success(users));
+    }
+
+    @GetMapping("/paged")
+    public ResponseEntity<ApiResponse<Page<UserDTO>>> getUsersPaged(
+            @RequestParam(required = false) Role role,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestHeader(value = "Authorization", required = false) String tokenHeader) {
+        return ResponseEntity.ok(ApiResponse.success(
+                userService.getUsersPaged(role, search, page, size, tokenHeader)));
     }
 
     @GetMapping("/{id}")
