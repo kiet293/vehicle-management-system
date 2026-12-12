@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Car,
   User as UserIcon,
@@ -8,14 +8,32 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
-  Sparkles,
   ShieldAlert,
+  UploadCloud,
+  Image as ImageIcon,
+  X,
+  Plus,
+  Loader2,
+  RefreshCw,
 } from 'lucide-react';
 import { Modal } from '../../../components/common/Modal';
 import { Vehicle, VehicleType, VehicleStatus, User } from '../../../types';
 import { CreateVehicleData, UpdateVehicleData } from '../services/vehicleService';
 import { useToast } from '../../../context/ToastContext';
-import { formatPlate } from '../utils/vehicleFormat';
+import { MAINTENANCE_INTERVAL_KM, formatPlate } from '../utils/vehicleFormat';
+import {
+  loadMergedVehicleCatalog,
+  saveCustomCatalogEntry,
+  VehicleCatalogMap,
+} from '../constants/vehicleCatalog';
+import {
+  isCloudinaryConfigured,
+  uploadImageToCloudinary,
+  validateVehicleImageFile,
+} from '../../../services/cloudinaryService';
+
+const ADD_NEW_BRAND_VALUE = '__ADD_NEW_BRAND__';
+const ADD_NEW_MODEL_VALUE = '__ADD_NEW_MODEL__';
 
 interface VehicleFormModalProps {
   isOpen: boolean;
@@ -33,54 +51,34 @@ interface VehicleFormModalProps {
 
 const VEHICLE_TYPE_LABELS: Record<
   VehicleType,
-  { long: string; short: string; defaultSeats: number; sampleImage: string }
+  { long: string; short: string; defaultSeats: number }
 > = {
   SEDAN: {
     long: 'Sedan (4-5 chỗ)',
     short: 'Sedan',
     defaultSeats: 5,
-    sampleImage: 'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?w=800&auto=format&fit=crop&q=60',
   },
   SUV: {
     long: 'SUV / Crossover (5-7 chỗ)',
     short: 'SUV',
     defaultSeats: 7,
-    sampleImage: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&auto=format&fit=crop&q=60',
   },
   PICKUP: {
     long: 'Xe bán tải (Pickup)',
     short: 'Pickup',
     defaultSeats: 5,
-    sampleImage: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=800&auto=format&fit=crop&q=60',
   },
   VAN: {
     long: 'Xe chở khách 16 chỗ (Van)',
     short: 'Van',
     defaultSeats: 16,
-    sampleImage: 'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?w=800&auto=format&fit=crop&q=60',
   },
   TRUCK: {
     long: 'Xe tải vận chuyển hàng (Truck)',
     short: 'Truck',
     defaultSeats: 3,
-    sampleImage: 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?w=800&auto=format&fit=crop&q=60',
   },
 };
-
-const POPULAR_BRANDS = [
-  'Toyota',
-  'Ford',
-  'Hyundai',
-  'VinFast',
-  'Mercedes-Benz',
-  'Mitsubishi',
-  'Mazda',
-  'Honda',
-  'Kia',
-  'Isuzu',
-  'BMW',
-  'Lexus',
-];
 
 const STATUS_OPTIONS: {
   value: VehicleStatus;
@@ -131,9 +129,16 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
   const { showToast } = useToast();
   const isCreate = mode === 'CREATE';
 
+  const [catalog, setCatalog] = useState<VehicleCatalogMap>(() => loadMergedVehicleCatalog());
+
   const [licensePlate, setLicensePlate] = useState('');
-  const [brand, setBrand] = useState('Toyota');
+  const [brand, setBrand] = useState('');
   const [model, setModel] = useState('');
+  const [isAddingBrand, setIsAddingBrand] = useState(false);
+  const [newBrandInput, setNewBrandInput] = useState('');
+  const [isAddingModel, setIsAddingModel] = useState(false);
+  const [newModelInput, setNewModelInput] = useState('');
+
   const [vehicleType, setVehicleType] = useState<VehicleType>('SEDAN');
   const [seatCapacity, setSeatCapacity] = useState(5);
   const [manufactureYear, setManufactureYear] = useState(new Date().getFullYear());
@@ -141,15 +146,57 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
   const [currentOdometer, setCurrentOdometer] = useState(0);
   const [lastMaintenanceOdometer, setLastMaintenanceOdometer] = useState(0);
   const [status, setStatus] = useState<VehicleStatus>('AVAILABLE');
+
+  // Cloudinary image upload states
   const [imageUrl, setImageUrl] = useState('');
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [selectedDriverId, setSelectedDriverId] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const revokeLocalPreview = (url: string | null) => {
+    if (url && url.startsWith('blob:')) {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      revokeLocalPreview(localPreviewUrl);
+    };
+  }, [localPreviewUrl]);
+
   useEffect(() => {
     if (!isOpen) return;
+
+    const mergedCatalog = loadMergedVehicleCatalog();
+    setIsAddingBrand(false);
+    setNewBrandInput('');
+    setIsAddingModel(false);
+    setNewModelInput('');
+    setUploadProgress(0);
+    setIsUploadingImage(false);
+    setUploadError(null);
+    setSelectedFile(null);
+    setIsDragOver(false);
+    setLocalPreviewUrl((prev) => {
+      revokeLocalPreview(prev);
+      return null;
+    });
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+
     if (isCreate || !vehicle) {
+      setCatalog(mergedCatalog);
       setLicensePlate('');
-      setBrand('Toyota');
+      setBrand('');
       setModel('');
       setVehicleType('SEDAN');
       setSeatCapacity(5);
@@ -163,8 +210,21 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
       return;
     }
 
-    setBrand(vehicle.brand);
-    setModel(vehicle.model);
+    // Ensure existing vehicle's brand & model are always present in dropdown options when editing
+    const updatedCatalog: VehicleCatalogMap = { ...mergedCatalog };
+    const existingBrand = vehicle.brand?.trim();
+    const existingModel = vehicle.model?.trim();
+    if (existingBrand) {
+      const modelsList = updatedCatalog[existingBrand] ? [...updatedCatalog[existingBrand]] : [];
+      if (existingModel && !modelsList.some((m) => m.name.toLowerCase() === existingModel.toLowerCase())) {
+        modelsList.unshift({ name: existingModel, vehicleType: vehicle.vehicleType, seatCapacity: vehicle.seatCapacity });
+      }
+      updatedCatalog[existingBrand] = modelsList;
+    }
+
+    setCatalog(updatedCatalog);
+    setBrand(existingBrand || '');
+    setModel(existingModel || '');
     setVehicleType(vehicle.vehicleType);
     setSeatCapacity(vehicle.seatCapacity);
     setManufactureYear(vehicle.manufactureYear);
@@ -175,22 +235,164 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
     setSelectedDriverId(vehicle.assignedDriverId || null);
   }, [isOpen, mode, vehicle]);
 
-  // Handle vehicle type change to suggest appropriate seats & photo
-  const handleTypeChange = (newType: VehicleType) => {
-    setVehicleType(newType);
-    setSeatCapacity(VEHICLE_TYPE_LABELS[newType].defaultSeats);
-    if (!imageUrl || isCreate) {
-      setImageUrl(VEHICLE_TYPE_LABELS[newType].sampleImage);
+  const brandOptions = useMemo(() => Object.keys(catalog), [catalog]);
+  const modelOptions = useMemo(() => (brand ? catalog[brand] || [] : []), [catalog, brand]);
+
+  const handleBrandChange = (value: string) => {
+    if (value === ADD_NEW_BRAND_VALUE) {
+      setIsAddingBrand(true);
+      setNewBrandInput('');
+      return;
+    }
+    setBrand(value);
+    setModel('');
+    setIsAddingBrand(false);
+    setIsAddingModel(false);
+    setNewModelInput('');
+  };
+
+  const handleConfirmAddBrand = () => {
+    const clean = newBrandInput.trim();
+    if (!clean) {
+      showToast('error', 'Vui lòng nhập tên hãng xe mới');
+      return;
+    }
+    const existingKey = brandOptions.find((b) => b.toLowerCase() === clean.toLowerCase());
+    if (existingKey) {
+      setBrand(existingKey);
+      setModel('');
+      setIsAddingBrand(false);
+      setNewBrandInput('');
+      showToast('info', `Đã chọn hãng xe "${existingKey}" có sẵn trong danh sách`);
+      return;
+    }
+    const updated = saveCustomCatalogEntry(clean);
+    setCatalog(updated);
+    setBrand(clean);
+    setModel('');
+    setIsAddingBrand(false);
+    setNewBrandInput('');
+    setIsAddingModel(true);
+    setNewModelInput('');
+    showToast('success', `Đã thêm hãng xe "${clean}". Vui lòng thêm dòng xe cho hãng này.`);
+  };
+
+  const handleModelChange = (value: string) => {
+    if (value === ADD_NEW_MODEL_VALUE) {
+      setIsAddingModel(true);
+      setNewModelInput('');
+      return;
+    }
+    setModel(value);
+    setIsAddingModel(false);
+
+    if (isCreate && brand && value) {
+      const meta = (catalog[brand] || []).find((m) => m.name === value);
+      if (meta?.vehicleType) {
+        setVehicleType(meta.vehicleType);
+      }
+      if (meta?.seatCapacity) {
+        setSeatCapacity(meta.seatCapacity);
+      }
     }
   };
 
-  const handleUseSampleImage = () => {
-    const sample = VEHICLE_TYPE_LABELS[vehicleType]?.sampleImage;
-    if (sample) {
-      setImageUrl(sample);
-      showToast('info', 'Đã áp dụng ảnh mẫu chất lượng cao cho phân khúc xe!');
+  const handleConfirmAddModel = () => {
+    const clean = newModelInput.trim();
+    if (!brand) {
+      showToast('error', 'Vui lòng chọn hãng xe trước');
+      return;
+    }
+    if (!clean) {
+      showToast('error', 'Vui lòng nhập tên dòng xe (Model)');
+      return;
+    }
+    const updated = saveCustomCatalogEntry(brand, clean);
+    setCatalog(updated);
+    setModel(clean);
+    setIsAddingModel(false);
+    setNewModelInput('');
+    showToast('success', `Đã thêm dòng xe "${clean}" vào hãng ${brand}`);
+  };
+
+  // Handle vehicle type change to suggest appropriate seats
+  const handleTypeChange = (newType: VehicleType) => {
+    setVehicleType(newType);
+    setSeatCapacity(VEHICLE_TYPE_LABELS[newType].defaultSeats);
+  };
+
+  const runCloudinaryUpload = async (file: File) => {
+    setIsUploadingImage(true);
+    setUploadError(null);
+    setUploadProgress(5);
+    try {
+      const result = await uploadImageToCloudinary(file, (percent) => {
+        setUploadProgress(percent);
+      });
+      setImageUrl(result.secureUrl);
+      setUploadProgress(100);
+      showToast('success', 'Đã tải ảnh phương tiện lên Cloudinary thành công!');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Tải ảnh lên Cloudinary thất bại.';
+      setUploadError(message);
+      setUploadProgress(0);
+      setImageUrl('');
+      showToast('error', message);
+    } finally {
+      setIsUploadingImage(false);
     }
   };
+
+  const handleFilePicked = (file?: File | null) => {
+    if (!file) return;
+    const validationErr = validateVehicleImageFile(file);
+    if (validationErr) {
+      setUploadError(validationErr);
+      showToast('error', validationErr);
+      return;
+    }
+
+    const previewBlobUrl = URL.createObjectURL(file);
+    setLocalPreviewUrl((prev) => {
+      revokeLocalPreview(prev);
+      return previewBlobUrl;
+    });
+    setSelectedFile(file);
+    setImageUrl('');
+    void runCloudinaryUpload(file);
+  };
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    handleFilePicked(file);
+    e.target.value = '';
+  };
+
+  const handleDropFile = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+    if (isUploadingImage) return;
+    const file = e.dataTransfer.files?.[0];
+    handleFilePicked(file);
+  };
+
+  const handleClearImage = () => {
+    setLocalPreviewUrl((prev) => {
+      revokeLocalPreview(prev);
+      return null;
+    });
+    setSelectedFile(null);
+    setImageUrl('');
+    setUploadProgress(0);
+    setUploadError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const displayPreviewSrc = localPreviewUrl || imageUrl;
+  const cloudinaryReady = isCloudinaryConfigured();
 
   const selectedDriver = selectedDriverId
     ? drivers.find((d) => d.id === selectedDriverId) || driversMap[selectedDriverId]
@@ -216,7 +418,7 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
   // Tính khoảng cách bảo dưỡng để cảnh báo tình trạng
   const effectiveOdo = isCreate ? initialOdometer : currentOdometer;
   const kmSinceMaintenance = Math.max(0, effectiveOdo - lastMaintenanceOdometer);
-  const isMaintenanceOverdue = kmSinceMaintenance >= 5000;
+  const isMaintenanceOverdue = kmSinceMaintenance >= MAINTENANCE_INTERVAL_KM;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -224,8 +426,20 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
       showToast('error', 'Vui lòng nhập biển số xe');
       return;
     }
+    if (!brand.trim()) {
+      showToast('error', 'Vui lòng chọn hãng xe');
+      return;
+    }
     if (!model.trim()) {
-      showToast('error', 'Vui lòng nhập dòng xe (Model)');
+      showToast('error', 'Vui lòng chọn dòng xe (Model)');
+      return;
+    }
+    if (isUploadingImage) {
+      showToast('warning', 'Ảnh đang được tải lên Cloudinary, vui lòng chờ hoàn tất.');
+      return;
+    }
+    if (selectedFile && uploadError && !imageUrl) {
+      showToast('error', 'Ảnh tải lên Cloudinary thất bại. Vui lòng thử tải lại hoặc xóa ảnh trước khi lưu.');
       return;
     }
 
@@ -313,41 +527,134 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
             )}
 
             <div className="form-group">
-              <label className="form-label">
+              <label htmlFor="vehicle-brand-select" className="form-label">
                 Hãng xe <span style={{ color: 'var(--accent-rose)' }}>*</span>
               </label>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <input
-                  type="text"
-                  placeholder="Toyota, Ford, VinFast..."
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                  className="form-input"
-                  list="brand-suggestions"
-                  required
-                />
-                <datalist id="brand-suggestions">
-                  {POPULAR_BRANDS.map((b) => (
-                    <option key={b} value={b} />
-                  ))}
-                </datalist>
-              </div>
+              <select
+                id="vehicle-brand-select"
+                value={isAddingBrand ? ADD_NEW_BRAND_VALUE : brand}
+                onChange={(e) => handleBrandChange(e.target.value)}
+                className="form-select"
+                required={!isAddingBrand}
+              >
+                <option value="">-- Chọn hãng xe --</option>
+                {brandOptions.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+                <option value={ADD_NEW_BRAND_VALUE}>+ Thêm hãng xe mới...</option>
+              </select>
+
+              {isAddingBrand && (
+                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+                  <input
+                    type="text"
+                    placeholder="Nhập tên hãng xe mới (VD: Subaru, Skoda...)"
+                    value={newBrandInput}
+                    onChange={(e) => setNewBrandInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleConfirmAddBrand();
+                      }
+                    }}
+                    className="form-input"
+                    style={{ flex: 1, minHeight: '36px', padding: '0.4rem 0.75rem', fontSize: '0.825rem' }}
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    onClick={handleConfirmAddBrand}
+                    className="btn btn-primary btn-sm"
+                    style={{ flexShrink: 0 }}
+                  >
+                    <Plus size={14} /> Thêm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAddingBrand(false);
+                      setNewBrandInput('');
+                    }}
+                    className="btn btn-secondary btn-sm"
+                    style={{ flexShrink: 0 }}
+                    title="Hủy"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
           <div className="form-grid-2" style={{ marginTop: '1rem' }}>
             <div className="form-group">
-              <label className="form-label">
+              <label htmlFor="vehicle-model-select" className="form-label">
                 Dòng xe (Model) <span style={{ color: 'var(--accent-rose)' }}>*</span>
               </label>
-              <input
-                type="text"
-                placeholder="VD: Camry 2.5Q, Ranger Wildtrak, VF8 Plus..."
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                className="form-input"
-                required
-              />
+              <select
+                id="vehicle-model-select"
+                value={isAddingModel ? ADD_NEW_MODEL_VALUE : model}
+                onChange={(e) => handleModelChange(e.target.value)}
+                className="form-select"
+                disabled={!brand}
+                required={!isAddingModel}
+              >
+                {!brand ? (
+                  <option value="">Vui lòng chọn hãng xe trước</option>
+                ) : (
+                  <>
+                    <option value="">-- Chọn dòng xe ({brand}) --</option>
+                    {modelOptions.map((m) => (
+                      <option key={m.name} value={m.name}>
+                        {m.name}
+                      </option>
+                    ))}
+                    <option value={ADD_NEW_MODEL_VALUE}>+ Thêm dòng xe mới...</option>
+                  </>
+                )}
+              </select>
+
+              {brand && isAddingModel && (
+                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+                  <input
+                    type="text"
+                    placeholder={`Nhập dòng xe mới của ${brand}...`}
+                    value={newModelInput}
+                    onChange={(e) => setNewModelInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleConfirmAddModel();
+                      }
+                    }}
+                    className="form-input"
+                    style={{ flex: 1, minHeight: '36px', padding: '0.4rem 0.75rem', fontSize: '0.825rem' }}
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    onClick={handleConfirmAddModel}
+                    className="btn btn-primary btn-sm"
+                    style={{ flexShrink: 0 }}
+                  >
+                    <Plus size={14} /> Thêm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAddingModel(false);
+                      setNewModelInput('');
+                    }}
+                    className="btn btn-secondary btn-sm"
+                    style={{ flexShrink: 0 }}
+                    title="Hủy"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="form-group">
@@ -432,56 +739,259 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
                   className="form-input mono"
                 />
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                  Chu kỳ bảo dưỡng tiếp theo sẽ được tính sau mỗi 5.000 km.
+                  Chu kỳ bảo dưỡng tiếp theo sẽ được tính sau mỗi {MAINTENANCE_INTERVAL_KM.toLocaleString('vi-VN')} km.
                 </span>
               </div>
             </div>
           )}
 
-          {/* Đường dẫn ảnh xe */}
-          <div className="form-group" style={{ marginTop: '1rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-              <label className="form-label" style={{ margin: 0 }}>Đường dẫn ảnh xe (URL)</label>
-              <button
-                type="button"
-                onClick={handleUseSampleImage}
-                className="btn btn-secondary btn-sm"
-                style={{ fontSize: '0.75rem', padding: '2px 8px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-              >
-                <Sparkles size={12} color="var(--accent-cyan)" /> Dùng ảnh mẫu chuẩn
-              </button>
+          {/* Tải ảnh xe trực tiếp lên Cloudinary */}
+          <div className="form-group" style={{ marginTop: '1rem', marginBottom: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+              <label className="form-label" style={{ margin: 0 }}>
+                <ImageIcon size={14} color="var(--accent-cyan)" /> Ảnh phương tiện (Lưu trữ Cloudinary)
+              </label>
+              {imageUrl && !isUploadingImage && (
+                <span
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                    color: 'var(--accent-emerald)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                >
+                  <CheckCircle2 size={13} /> Đã sẵn sàng lưu
+                </span>
+              )}
             </div>
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-              <input
-                type="url"
-                placeholder="https://images.unsplash.com/..."
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                className="form-input"
-                style={{ flex: 1 }}
-              />
-              {imageUrl && (
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileInputChange}
+              style={{ display: 'none' }}
+              aria-label="Chọn ảnh phương tiện từ thiết bị"
+            />
+
+            {!displayPreviewSrc ? (
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => !isUploadingImage && fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && !isUploadingImage) {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDragOver(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDragOver(false);
+                }}
+                onDrop={handleDropFile}
+                style={{
+                  border: `1.5px dashed ${isDragOver ? 'var(--accent-cyan)' : uploadError ? 'var(--accent-rose)' : 'var(--border-input)'}`,
+                  background: isDragOver ? 'rgba(6, 182, 212, 0.08)' : 'var(--bg-input)',
+                  borderRadius: '12px',
+                  padding: '1.25rem 1rem',
+                  textAlign: 'center',
+                  cursor: isUploadingImage ? 'not-allowed' : 'pointer',
+                  transition: 'border-color 0.2s ease, background-color 0.2s ease',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                }}
+              >
                 <div
                   style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '8px',
+                    width: '42px',
+                    height: '42px',
+                    borderRadius: '12px',
+                    background: 'rgba(6, 182, 212, 0.14)',
+                    color: 'var(--accent-cyan)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <UploadCloud size={22} />
+                </div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)' }}>
+                  Kéo thả ảnh vào đây hoặc <span style={{ color: 'var(--accent-cyan)', textDecoration: 'underline' }}>bấm để chọn từ thiết bị</span>
+                </div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
+                  Hỗ trợ JPG, PNG, WEBP, GIF • Dung lượng tối đa 5 MB • Tự động lưu lên Cloudinary
+                </div>
+              </div>
+            ) : (
+              <div
+                style={{
+                  border: `1px solid ${uploadError ? 'rgba(244, 63, 94, 0.45)' : 'var(--border-color)'}`,
+                  background: 'var(--bg-input)',
+                  borderRadius: '12px',
+                  padding: '0.875rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '1rem',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div
+                  style={{
+                    width: '96px',
+                    height: '68px',
+                    borderRadius: '10px',
                     overflow: 'hidden',
                     border: '1px solid var(--border-color)',
+                    background: 'rgba(0, 0, 0, 0.25)',
                     flexShrink: 0,
+                    position: 'relative',
                   }}
                 >
                   <img
-                    src={imageUrl}
-                    alt="Preview"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = 'none';
+                    src={displayPreviewSrc}
+                    alt="Xem trước ảnh xe"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      opacity: isUploadingImage ? 0.55 : 1,
                     }}
                   />
+                  {isUploadingImage && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: 'rgba(15, 23, 42, 0.45)',
+                      }}
+                    >
+                      <Loader2 size={20} className="spin" color="#ffffff" />
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+
+                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontSize: '0.84rem',
+                      fontWeight: 600,
+                      color: 'var(--text-main)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                    title={selectedFile?.name || imageUrl}
+                  >
+                    {selectedFile ? selectedFile.name : 'Ảnh phương tiện hiện tại'}
+                  </div>
+
+                  {isUploadingImage ? (
+                    <div style={{ marginTop: '0.45rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--accent-cyan)', marginBottom: '4px' }}>
+                        <span>Đang tải ảnh lên Cloudinary...</span>
+                        <span className="mono" style={{ fontWeight: 700 }}>{uploadProgress}%</span>
+                      </div>
+                      <div
+                        style={{
+                          width: '100%',
+                          height: '6px',
+                          borderRadius: '999px',
+                          background: 'rgba(255, 255, 255, 0.08)',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: `${uploadProgress}%`,
+                            height: '100%',
+                            background: 'var(--gradient-brand)',
+                            transition: 'width 0.15s ease',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ) : uploadError ? (
+                    <div style={{ fontSize: '0.75rem', color: '#fb7185', marginTop: '4px' }}>
+                      Tải lên thất bại — bạn có thể bấm Thử lại hoặc chọn ảnh khác.
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '3px' }}>
+                      {selectedFile
+                        ? `${(selectedFile.size / 1024).toFixed(0)} KB • Đã lưu trên Cloudinary`
+                        : 'Ảnh đã lưu gắn với phương tiện này'}
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                  {uploadError && selectedFile && !isUploadingImage && (
+                    <button
+                      type="button"
+                      onClick={() => void runCloudinaryUpload(selectedFile)}
+                      className="btn btn-primary btn-sm"
+                    >
+                      <RefreshCw size={13} /> Thử lại
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploadingImage}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    <UploadCloud size={13} /> Đổi ảnh
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearImage}
+                    disabled={isUploadingImage}
+                    className="btn btn-danger btn-sm"
+                    title="Xóa ảnh"
+                  >
+                    <X size={13} /> Xóa
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {uploadError && (
+              <div className="form-error-msg" style={{ marginTop: '0.45rem' }}>
+                <AlertCircle size={14} style={{ flexShrink: 0 }} />
+                <span>{uploadError}</span>
+              </div>
+            )}
+
+            {!cloudinaryReady && !uploadError && (
+              <div
+                style={{
+                  marginTop: '0.45rem',
+                  fontSize: '0.75rem',
+                  color: 'var(--accent-amber)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <AlertTriangle size={13} style={{ flexShrink: 0 }} />
+                <span>
+                  Chưa cấu hình biến <code>VITE_CLOUDINARY_CLOUD_NAME</code> &amp; <code>VITE_CLOUDINARY_UPLOAD_PRESET</code> trong <code>frontend/.env</code>.
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -569,7 +1079,7 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
                     Tình trạng kỹ thuật: QUÁ HẠN BẢO DƯỠNG ĐỊNH KỲ
                   </div>
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '2px' }}>
-                    Xe đã vận hành <strong>{kmSinceMaintenance.toLocaleString('vi-VN')} km</strong> kể từ lần bảo dưỡng gần nhất (vượt định mức 5.000 km). Hệ thống sẽ kích hoạt tính năng gửi mail thông báo sự cố cho chủ xe.
+                    Xe đã vận hành <strong>{kmSinceMaintenance.toLocaleString('vi-VN')} km</strong> kể từ lần bảo dưỡng gần nhất (đã đến định mức {MAINTENANCE_INTERVAL_KM.toLocaleString('vi-VN')} km). Hệ thống sẽ kích hoạt tính năng gửi mail thông báo cho chủ xe.
                   </div>
                 </div>
               </>
@@ -581,7 +1091,7 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
                     Tình trạng kỹ thuật: AN TOÀN / ĐẠT CHUẨN KIỂM ĐỊNH
                   </div>
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '2px' }}>
-                    Xe đã đi {kmSinceMaintenance.toLocaleString('vi-VN')} km. Còn lại {Math.max(0, 5000 - kmSinceMaintenance).toLocaleString('vi-VN')} km nữa tới kỳ bảo dưỡng định kỳ tiếp theo.
+                    Xe đã đi {kmSinceMaintenance.toLocaleString('vi-VN')} km. Còn lại {Math.max(0, MAINTENANCE_INTERVAL_KM - kmSinceMaintenance).toLocaleString('vi-VN')} km nữa tới kỳ bảo dưỡng định kỳ tiếp theo.
                   </div>
                 </div>
               </>
@@ -752,10 +1262,12 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
           <button type="button" onClick={onClose} className="btn btn-secondary" disabled={isSubmitting}>
             Hủy bỏ
           </button>
-          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-            {isSubmitting
-              ? isCreate ? 'Đang thêm phương tiện...' : 'Đang cập nhật...'
-              : isCreate ? 'Thêm phương tiện vào đội xe' : 'Lưu thay đổi'}
+          <button type="submit" className="btn btn-primary" disabled={isSubmitting || isUploadingImage}>
+            {isUploadingImage
+              ? `Đang tải ảnh lên (${uploadProgress}%)...`
+              : isSubmitting
+                ? isCreate ? 'Đang thêm phương tiện...' : 'Đang cập nhật...'
+                : isCreate ? 'Thêm phương tiện vào đội xe' : 'Lưu thay đổi'}
           </button>
         </div>
       </form>

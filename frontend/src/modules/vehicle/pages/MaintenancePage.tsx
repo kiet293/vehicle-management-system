@@ -15,11 +15,16 @@ import {
   RotateCcw,
   Search,
   Play,
-  ShieldCheck,
+  Clock3,
   Receipt,
 } from 'lucide-react';
-
-const MAINTENANCE_INTERVAL_KM = 5000;
+import {
+  MAINTENANCE_INTERVAL_KM,
+  MAINTENANCE_WARNING_KM,
+  getKmSinceLastMaintenance,
+  isMaintenanceDue,
+  isMaintenanceDueSoon,
+} from '../utils/vehicleFormat';
 
 export const MaintenancePage: React.FC = () => {
   const { showToast } = useToast();
@@ -74,16 +79,13 @@ export const MaintenancePage: React.FC = () => {
     const activeVehicles = vehicles.filter((v) => v.status !== 'DECOMMISSIONED');
     const inMaintenance = activeVehicles.filter((v) => v.status === 'MAINTENANCE').length;
     const dueForMaintenance = activeVehicles.filter(
-      (v) => v.maintenanceDue || v.currentOdometer - v.lastMaintenanceOdometer >= MAINTENANCE_INTERVAL_KM
+      (v) => v.status !== 'MAINTENANCE' && isMaintenanceDue(v)
     ).length;
-    const healthy = activeVehicles.filter(
-      (v) =>
-        v.status !== 'MAINTENANCE' &&
-        !v.maintenanceDue &&
-        v.currentOdometer - v.lastMaintenanceOdometer < MAINTENANCE_INTERVAL_KM
+    const dueSoon = activeVehicles.filter(
+      (v) => v.status !== 'MAINTENANCE' && isMaintenanceDueSoon(v)
     ).length;
     const totalCost = maintenanceCosts.reduce((sum, c) => sum + Number(c.amount || 0), 0);
-    return { inMaintenance, dueForMaintenance, healthy, totalCost };
+    return { inMaintenance, dueForMaintenance, dueSoon, totalCost };
   }, [vehicles, maintenanceCosts]);
 
   const filteredVehicles = useMemo(() => {
@@ -91,10 +93,10 @@ export const MaintenancePage: React.FC = () => {
     return vehicles
       .filter((v) => v.status !== 'DECOMMISSIONED')
       .filter((v) => {
-        const kmSince = Math.max(0, v.currentOdometer - v.lastMaintenanceOdometer);
-        const isDue = v.maintenanceDue || kmSince >= MAINTENANCE_INTERVAL_KM;
+        const isDue = isMaintenanceDue(v);
+        const isDueSoon = isMaintenanceDueSoon(v);
         if (filterMode === 'IN_MAINTENANCE' && v.status !== 'MAINTENANCE') return false;
-        if (filterMode === 'ATTENTION' && !isDue && v.status !== 'MAINTENANCE') return false;
+        if (filterMode === 'ATTENTION' && !isDue && !isDueSoon && v.status !== 'MAINTENANCE') return false;
         if (!q) return true;
         return (
           v.licensePlate.toLowerCase().includes(q) ||
@@ -104,8 +106,8 @@ export const MaintenancePage: React.FC = () => {
         );
       })
       .sort((a, b) => {
-        const aScore = a.status === 'MAINTENANCE' ? 2 : a.maintenanceDue ? 1 : 0;
-        const bScore = b.status === 'MAINTENANCE' ? 2 : b.maintenanceDue ? 1 : 0;
+        const aScore = a.status === 'MAINTENANCE' ? 3 : isMaintenanceDue(a) ? 2 : isMaintenanceDueSoon(a) ? 1 : 0;
+        const bScore = b.status === 'MAINTENANCE' ? 3 : isMaintenanceDue(b) ? 2 : isMaintenanceDueSoon(b) ? 1 : 0;
         if (bScore !== aScore) return bScore - aScore;
         return (b.currentOdometer - b.lastMaintenanceOdometer) - (a.currentOdometer - a.lastMaintenanceOdometer);
       });
@@ -148,16 +150,18 @@ export const MaintenancePage: React.FC = () => {
           </div>
         </div>
 
-        <div className="kpi-accent-card" style={{ '--kpi-accent': '#10b981' } as React.CSSProperties}>
-          <div className="kpi-accent-icon" style={{ background: 'rgba(16, 185, 129, 0.14)', color: 'var(--accent-emerald)' }}>
-            <ShieldCheck size={22} />
+        <div className="kpi-accent-card" style={{ '--kpi-accent': '#f59e0b' } as React.CSSProperties}>
+          <div className="kpi-accent-icon" style={{ background: 'rgba(245, 158, 11, 0.14)', color: 'var(--accent-amber)' }}>
+            <Clock3 size={22} />
           </div>
           <div>
             <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)' }}>
-              {isLoading ? <Skeleton width="40px" height="28px" /> : stats.healthy}
+              {isLoading ? <Skeleton width="40px" height="28px" /> : stats.dueSoon}
             </div>
-            <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)' }}>Xe đạt chuẩn kỹ thuật</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Chưa tới ngưỡng bảo dưỡng</div>
+            <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)' }}>Xe sắp đến hạn bảo dưỡng</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
+              Từ {MAINTENANCE_WARNING_KM.toLocaleString('vi-VN')} đến dưới {MAINTENANCE_INTERVAL_KM.toLocaleString('vi-VN')} km
+            </div>
           </div>
         </div>
 
@@ -217,7 +221,7 @@ export const MaintenancePage: React.FC = () => {
               onClick={() => setFilterMode('ATTENTION')}
               className={`period-pill ${filterMode === 'ATTENTION' ? 'active' : ''}`}
             >
-              Cần bảo dưỡng / Đến hạn
+              Sắp đến hạn / Đến hạn
             </button>
             <button
               type="button"
@@ -237,7 +241,7 @@ export const MaintenancePage: React.FC = () => {
       {/* Vehicle Maintenance Schedule Table */}
       <div className="glass-panel" style={{ padding: '1.25rem' }}>
         {isLoading ? (
-          <TableSkeleton rows={5} columns={6} />
+          <TableSkeleton rows={5} columns={7} />
         ) : filteredVehicles.length === 0 ? (
           <EmptyState
             icon={<Wrench size={28} />}
@@ -259,18 +263,21 @@ export const MaintenancePage: React.FC = () => {
                   <th>Odo hiện tại</th>
                   <th>Bảo dưỡng gần nhất</th>
                   <th style={{ minWidth: '210px' }}>Chu kỳ bảo dưỡng (5.000 km)</th>
-                  <th>Trạng thái</th>
+                  <th>Tình trạng bảo dưỡng</th>
+                  <th>Trạng thái khai thác</th>
                   <th style={{ textAlign: 'right' }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
                 {vehicleMaintPagination.paginatedItems.map((v) => {
-                  const kmSince = Math.max(0, v.currentOdometer - v.lastMaintenanceOdometer);
+                  const kmSince = getKmSinceLastMaintenance(v);
                   const pct = Math.min(100, Math.round((kmSince / MAINTENANCE_INTERVAL_KM) * 100));
+                  const isDue = isMaintenanceDue(v);
+                  const isDueSoon = isMaintenanceDueSoon(v);
                   const barColor =
-                    v.status === 'MAINTENANCE' || pct >= 100
+                    v.status === 'MAINTENANCE' || isDue
                       ? 'var(--accent-rose)'
-                      : pct >= 75
+                      : isDueSoon
                       ? 'var(--accent-amber)'
                       : 'var(--accent-emerald)';
 
@@ -304,12 +311,21 @@ export const MaintenancePage: React.FC = () => {
                       <td>
                         {v.status === 'MAINTENANCE' ? (
                           <span className="badge badge-warning">Đang bảo dưỡng</span>
-                        ) : v.maintenanceDue || pct >= 100 ? (
+                        ) : isDue ? (
                           <span className="badge badge-danger">Đến hạn bảo dưỡng</span>
-                        ) : v.status === 'IN_USE' ? (
-                          <span className="badge badge-info">Đang chạy</span>
+                        ) : isDueSoon ? (
+                          <span className="badge badge-warning">Sắp đến hạn</span>
                         ) : (
                           <span className="badge badge-success">Đạt chuẩn</span>
+                        )}
+                      </td>
+                      <td>
+                        {v.status === 'IN_USE' ? (
+                          <span className="badge badge-info">Đang chạy</span>
+                        ) : v.status === 'MAINTENANCE' ? (
+                          <span className="badge badge-warning">Ngừng khai thác</span>
+                        ) : (
+                          <span className="badge badge-success">Sẵn sàng</span>
                         )}
                       </td>
                       <td style={{ textAlign: 'right' }}>
