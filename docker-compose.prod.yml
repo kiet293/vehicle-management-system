@@ -5,6 +5,9 @@ services:
   mysql:
     ports: !override []
 
+  mysql-slave:
+    ports: !override []
+
   user-service:
     ports: !override []
 
