@@ -37,8 +37,7 @@ export const CostPage: React.FC = () => {
 
   const [costs, setCosts] = useState<Cost[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [myVehicleIds, setMyVehicleIds] = useState<number[]>([]);
-  const [vehiclesLoaded, setVehiclesLoaded] = useState(!isDriver);
+  const [costVehicles, setCostVehicles] = useState<{ id: number; label: string }[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Filters
@@ -86,12 +85,10 @@ export const CostPage: React.FC = () => {
         isDriver && user ? user.id : undefined
       );
       setVehicles(data);
-      setMyVehicleIds(isDriver ? data.map((v) => v.id) : []);
+
     } catch {
       setVehicles([]);
-      setMyVehicleIds([]);
-    } finally {
-      setVehiclesLoaded(true);
+
     }
   };
 
@@ -105,11 +102,10 @@ export const CostPage: React.FC = () => {
         selectedCostType === 'ALL' ? undefined : selectedCostType,
         fromDate || undefined,
         toDate || undefined,
-        undefined,
+        isDriver ? user?.id : undefined,
         isCodeSearch ? undefined : search
       );
-      // Tài xế chỉ thấy chi phí vận hành của (các) xe đang được bàn giao cho mình
-      let filtered = isDriver ? data.filter((c) => myVehicleIds.includes(c.vehicleId)) : data;
+      let filtered = data;
       if (isCodeSearch) {
         const needle = trimmedSearch.toUpperCase();
         filtered = filtered.filter((c) => `GD-${String(c.id).padStart(4, '0')}`.includes(needle));
@@ -127,12 +123,22 @@ export const CostPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (isDriver && !vehiclesLoaded) return;
     const timer = setTimeout(() => {
       fetchCosts();
     }, 300);
     return () => clearTimeout(timer);
-  }, [search, selectedVehicleId, selectedCostType, fromDate, toDate, myVehicleIds, vehiclesLoaded]);
+  }, [search, selectedVehicleId, selectedCostType, fromDate, toDate, user?.id, isDriver]);
+
+  useEffect(() => {
+    if (!isDriver || !user?.id) return;
+    costService.getCosts(undefined, undefined, undefined, undefined, user.id)
+      .then((items) => {
+        const byId = new Map<number, string>();
+        items.forEach((cost) => byId.set(cost.vehicleId, cost.vehiclePlate));
+        setCostVehicles(Array.from(byId, ([id, label]) => ({ id, label })));
+      })
+      .catch(() => setCostVehicles([]));
+  }, [isDriver, user?.id, costs.length]);
 
   // Live Currency Masking
   const formatLiveCurrency = (val: string): string => {
@@ -396,8 +402,10 @@ export const CostPage: React.FC = () => {
             className="form-select"
             style={{ width: 'auto', minWidth: '150px' }}
           >
-            <option value="ALL">{isDriver ? 'Tất cả xe được giao' : 'Tất cả phương tiện'}</option>
-            {vehicles.map((v) => (
+            <option value="ALL">{isDriver ? 'Tất cả chi phí của tôi' : 'Tất cả phương tiện'}</option>
+            {isDriver ? costVehicles.map((v) => (
+              <option key={v.id} value={v.id}>{v.label}</option>
+            )) : vehicles.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.licensePlate} ({v.brand} {v.model})
               </option>
