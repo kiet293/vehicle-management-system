@@ -865,10 +865,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
               {isLoading ? (
                 <>
                   <Loader2 size={18} className="pulse-dot" style={{ animation: 'spin 1s linear infinite' }} />
-                  <span>Đang đăng ký tài khoản...</span>
+                  <span>Đang đăng ký...</span>
                 </>
               ) : (
-                'Tạo tài khoản & Đăng nhập'
+                'Đăng ký'
               )}
             </button>
 
