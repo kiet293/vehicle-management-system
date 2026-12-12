@@ -227,6 +227,9 @@ export const TripsPage: React.FC = () => {
       if (servicedOnDay || (dayIso === todayIso && vehicle.status === 'MAINTENANCE')) {
         return { kind: 'MAINTENANCE', symbol: 'BD', label: 'Bảo dưỡng' };
       }
+      if (dayIso === todayIso && vehicle.status === 'MAINTENANCE_DUE') {
+        return { kind: 'MAINTENANCE', symbol: 'BD', label: 'Đến hạn bảo dưỡng' };
+      }
       if (dayIso === todayIso && vehicle.status === 'AVAILABLE' &&
           periods.some(({ completedOn }) => completedOn === todayIso)) {
         return { kind: 'AVAILABLE', symbol: '·', label: 'Xe trống / Sẵn sàng' };
@@ -316,8 +319,8 @@ export const TripsPage: React.FC = () => {
     if (!returningVehicle) return;
     try {
       const updated = await vehicleService.returnVehicle(returningVehicle.id, newOdometer, notes);
-      if (updated.status === 'MAINTENANCE') {
-        showToast('warning', `Xe ${updated.licensePlate} đã đến hạn bảo dưỡng và được chuyển sang trạng thái BẢO DƯỠNG.`);
+      if (updated.status === 'MAINTENANCE_DUE') {
+        showToast('warning', `Xe ${updated.licensePlate} đã đến hạn bảo dưỡng và đang chờ Manager/Admin đưa vào xưởng.`);
       } else {
         showToast('success', `Đã trả xe ${updated.licensePlate} và hoàn tất chuyến đi.`);
       }

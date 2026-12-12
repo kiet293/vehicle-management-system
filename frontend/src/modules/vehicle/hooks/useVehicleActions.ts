@@ -208,8 +208,8 @@ export const useVehicleActions = (onChanged: () => void) => {
     if (!selectedVehicle) return;
     try {
       const updated = await vehicleService.returnVehicle(selectedVehicle.id, newOdometer, notes);
-      if (updated.status === 'MAINTENANCE') {
-        showToast('warning', `Xe ${updated.licensePlate} đã đến hạn bảo dưỡng và được chuyển sang BẢO DƯỠNG.`);
+      if (updated.status === 'MAINTENANCE_DUE') {
+        showToast('warning', `Xe ${updated.licensePlate} đã đến hạn bảo dưỡng và đang chờ Manager/Admin đưa vào xưởng.`);
       } else {
         showToast('success', `Bàn giao lại xe ${updated.licensePlate} thành công! Số km: ${newOdometer.toLocaleString('vi-VN')} km`);
       }

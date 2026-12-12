@@ -243,6 +243,7 @@ export const VehicleCardGrid: React.FC<VehicleCardGridProps> = ({
                 onAssign={onAssign}
                 onReturn={onReturn}
                 onFinishMaintenance={onFinishMaintenance}
+                onChangeStatus={onChangeStatus}
                 onEdit={onEdit}
                 onDelete={onDelete}
                 onViewTrips={onViewTrips}

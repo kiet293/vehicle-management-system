@@ -21,6 +21,9 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
       </span>
     );
   }
+  if (status === 'MAINTENANCE_DUE') {
+    return <span className="badge badge-danger">ĐẾN HẠN BẢO DƯỠNG</span>;
+  }
   if (status === 'MAINTENANCE') {
     return (
       <span className="badge badge-warning">

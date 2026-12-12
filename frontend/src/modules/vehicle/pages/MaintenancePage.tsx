@@ -79,7 +79,7 @@ export const MaintenancePage: React.FC = () => {
     const activeVehicles = vehicles.filter((v) => v.status !== 'DECOMMISSIONED');
     const inMaintenance = activeVehicles.filter((v) => v.status === 'MAINTENANCE').length;
     const dueForMaintenance = activeVehicles.filter(
-      (v) => v.status !== 'MAINTENANCE' && isMaintenanceDue(v)
+      (v) => v.status === 'MAINTENANCE_DUE' || (v.status !== 'MAINTENANCE' && isMaintenanceDue(v))
     ).length;
     const dueSoon = activeVehicles.filter(
       (v) => v.status !== 'MAINTENANCE' && isMaintenanceDueSoon(v)
@@ -96,7 +96,7 @@ export const MaintenancePage: React.FC = () => {
         const isDue = isMaintenanceDue(v);
         const isDueSoon = isMaintenanceDueSoon(v);
         if (filterMode === 'IN_MAINTENANCE' && v.status !== 'MAINTENANCE') return false;
-        if (filterMode === 'ATTENTION' && !isDue && !isDueSoon && v.status !== 'MAINTENANCE') return false;
+        if (filterMode === 'ATTENTION' && !isDue && !isDueSoon && v.status !== 'MAINTENANCE' && v.status !== 'MAINTENANCE_DUE') return false;
         if (!q) return true;
         return (
           v.licensePlate.toLowerCase().includes(q) ||
@@ -106,8 +106,8 @@ export const MaintenancePage: React.FC = () => {
         );
       })
       .sort((a, b) => {
-        const aScore = a.status === 'MAINTENANCE' ? 3 : isMaintenanceDue(a) ? 2 : isMaintenanceDueSoon(a) ? 1 : 0;
-        const bScore = b.status === 'MAINTENANCE' ? 3 : isMaintenanceDue(b) ? 2 : isMaintenanceDueSoon(b) ? 1 : 0;
+        const aScore = a.status === 'MAINTENANCE' ? 4 : a.status === 'MAINTENANCE_DUE' ? 3 : isMaintenanceDue(a) ? 2 : isMaintenanceDueSoon(a) ? 1 : 0;
+        const bScore = b.status === 'MAINTENANCE' ? 4 : b.status === 'MAINTENANCE_DUE' ? 3 : isMaintenanceDue(b) ? 2 : isMaintenanceDueSoon(b) ? 1 : 0;
         if (bScore !== aScore) return bScore - aScore;
         return (b.currentOdometer - b.lastMaintenanceOdometer) - (a.currentOdometer - a.lastMaintenanceOdometer);
       });
@@ -322,6 +322,8 @@ export const MaintenancePage: React.FC = () => {
                       <td>
                         {v.status === 'IN_USE' ? (
                           <span className="badge badge-info">Đang chạy</span>
+                        ) : v.status === 'MAINTENANCE_DUE' ? (
+                          <span className="badge badge-danger">Chờ đưa đi bảo dưỡng</span>
                         ) : v.status === 'MAINTENANCE' ? (
                           <span className="badge badge-warning">Ngừng khai thác</span>
                         ) : (
@@ -337,6 +339,10 @@ export const MaintenancePage: React.FC = () => {
                             className="btn btn-primary btn-sm"
                           >
                             <CheckCircle2 size={14} /> Hoàn tất bảo dưỡng
+                          </button>
+                        ) : v.status === 'MAINTENANCE_DUE' ? (
+                          <button type="button" disabled={updatingId === v.id} onClick={() => handleToggleMaintenance(v, 'MAINTENANCE')} className="btn btn-primary btn-sm">
+                            <Play size={14} /> Đưa đi bảo dưỡng
                           </button>
                         ) : v.status === 'AVAILABLE' ? (
                           <button

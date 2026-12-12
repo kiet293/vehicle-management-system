@@ -423,6 +423,11 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
                     <Wrench size={13} /> Chuyển sang BẢO DƯỠNG / SỰ CỐ
                   </button>
                 )}
+                {vehicle.status === 'MAINTENANCE_DUE' && onChangeStatus && (
+                  <button type="button" onClick={() => { onClose(); onChangeStatus(vehicle, 'MAINTENANCE'); }} className="btn btn-warning btn-sm">
+                    <Wrench size={13} /> Đưa xe đi bảo dưỡng
+                  </button>
+                )}
                 {vehicle.status === 'MAINTENANCE' && (
                   <button
                     type="button"
@@ -619,6 +624,11 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
                     style={{ flex: 1, background: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
                   >
                     <ArrowRight size={14} /> Thu hồi xe
+                  </button>
+                )}
+                {vehicle.status === 'MAINTENANCE_DUE' && onChangeStatus && (
+                  <button type="button" onClick={() => { onClose(); onChangeStatus(vehicle, 'MAINTENANCE'); }} className="btn btn-warning btn-sm">
+                    <Wrench size={13} /> Đưa xe đi bảo dưỡng
                   </button>
                 )}
                 {vehicle.status === 'MAINTENANCE' && (

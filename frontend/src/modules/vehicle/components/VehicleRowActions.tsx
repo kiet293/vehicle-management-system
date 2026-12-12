@@ -11,6 +11,7 @@ interface VehicleRowActionsProps {
   onAssign: (v: Vehicle) => void;
   onReturn: (v: Vehicle) => void;
   onFinishMaintenance: (v: Vehicle) => void;
+  onChangeStatus: (v: Vehicle, status: import("../../../types").VehicleStatus) => void;
   onEdit: (v: Vehicle) => void;
   onDelete: (v: Vehicle) => void;
   onViewTrips: (v: Vehicle) => void;
@@ -24,6 +25,7 @@ export const VehicleRowActions: React.FC<VehicleRowActionsProps> = ({
   onAssign,
   onReturn,
   onFinishMaintenance,
+  onChangeStatus,
   onEdit,
   onDelete,
   onViewTrips,
@@ -68,6 +70,12 @@ export const VehicleRowActions: React.FC<VehicleRowActionsProps> = ({
             </>
           )
         )}
+      </button>
+    )}
+
+    {vehicle.status === 'MAINTENANCE_DUE' && !isDriver && (
+      <button onClick={() => onChangeStatus(vehicle, 'MAINTENANCE')} className={compact ? 'btn btn-warning btn-sm' : 'btn btn-warning btn-sm'}>
+        Đưa đi bảo dưỡng
       </button>
     )}
 
