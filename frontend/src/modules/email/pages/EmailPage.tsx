@@ -186,7 +186,7 @@ export const EmailPage: React.FC = () => {
 
       {/* Logs Table */}
       {isLoading ? (
-        <TableSkeleton rows={5} columns={5} />
+        <TableSkeleton rows={5} columns={6} />
       ) : filteredLogs.length === 0 ? (
         <EmptyState
           icon={<Bell size={32} />}
@@ -202,15 +202,15 @@ export const EmailPage: React.FC = () => {
       ) : (
         <>
         <div className="data-table-container">
-          <table className="data-table data-table-compact" style={{ tableLayout: 'fixed', width: '100%' }}>
+          <table className="data-table data-table-compact" style={{ tableLayout: 'fixed', width: '100%', minWidth: '1000px' }}>
             <thead>
               <tr>
-                <th style={{ width: '128px' }}>Thời gian</th>
-                <th style={{ width: '180px' }}>Người nhận</th>
-                <th style={{ width: '142px' }}>Phân loại</th>
+                <th style={{ width: '148px', whiteSpace: 'nowrap' }}>Thời gian</th>
+                <th style={{ width: '180px', whiteSpace: 'nowrap' }}>Người nhận</th>
+                <th style={{ width: '205px', whiteSpace: 'nowrap' }}>Phân loại</th>
                 <th>Tiêu đề &amp; Nội dung</th>
-                <th style={{ textAlign: 'center', width: '128px' }}>Trạng thái</th>
-                <th style={{ textAlign: 'right', width: '96px', whiteSpace: 'nowrap' }}>Hành động</th>
+                <th style={{ textAlign: 'center', width: '158px', whiteSpace: 'nowrap' }}>Trạng thái</th>
+                <th style={{ textAlign: 'right', width: '108px', whiteSpace: 'nowrap' }}>Hành động</th>
               </tr>
             </thead>
             <tbody>
@@ -220,10 +220,17 @@ export const EmailPage: React.FC = () => {
                   style={{ cursor: 'pointer' }}
                   onClick={() => setSelectedLog(log)}
                 >
-                  <td className="mono" style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '4px', lineHeight: 1.35 }}>
-                      <Clock size={12} style={{ marginTop: '2px', flexShrink: 0 }} />
-                      <span>{new Date(log.sentAt).toLocaleString('vi-VN')}</span>
+                  <td className="mono" style={{ color: 'var(--text-muted)', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Clock size={12} style={{ flexShrink: 0 }} />
+                      <div>
+                        <div style={{ fontWeight: 600, color: 'var(--text-main)' }}>
+                          {new Date(log.sentAt).toLocaleTimeString('vi-VN')}
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
+                          {new Date(log.sentAt).toLocaleDateString('vi-VN')}
+                        </div>
+                      </div>
                     </div>
                   </td>
                   <td className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 600, fontSize: '0.8rem' }}>
@@ -250,7 +257,7 @@ export const EmailPage: React.FC = () => {
                       </div>
                     )}
                   </td>
-                  <td>{getTypeBadge(log.type)}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{getTypeBadge(log.type)}</td>
                   <td style={{ overflow: 'hidden' }}>
                     <div
                       title={log.subject}
@@ -280,7 +287,7 @@ export const EmailPage: React.FC = () => {
                       {log.content}
                     </div>
                   </td>
-                  <td style={{ textAlign: 'center' }}>
+                  <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                     {getStatusBadge(log.status)}
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
