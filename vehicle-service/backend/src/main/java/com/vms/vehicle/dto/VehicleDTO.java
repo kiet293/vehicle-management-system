@@ -34,7 +34,6 @@ public class VehicleDTO {
 
     public static VehicleDTO fromEntity(Vehicle vehicle) {
         if (vehicle == null) return null;
-        boolean due = (vehicle.getCurrentOdometer() - vehicle.getLastMaintenanceOdometer()) >= 5000;
         return VehicleDTO.builder()
                 .id(vehicle.getId())
                 .licensePlate(vehicle.getLicensePlate())
@@ -49,7 +48,7 @@ public class VehicleDTO {
                 .assignedDriverId(vehicle.getAssignedDriverId())
                 .assignedDriverName(vehicle.getAssignedDriverName())
                 .imageUrl(vehicle.getImageUrl())
-                .maintenanceDue(due)
+                .maintenanceDue(vehicle.isMaintenanceDue())
                 .createdAt(vehicle.getCreatedAt())
                 .updatedAt(vehicle.getUpdatedAt())
                 .build();

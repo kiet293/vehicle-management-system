@@ -1,6 +1,7 @@
 import React from 'react';
 import { Mail, Phone, User as UserIcon } from 'lucide-react';
 import { Vehicle, VehicleStatus, User } from '../../../types';
+import { isMaintenanceDue, isMaintenanceDueSoon } from '../utils/vehicleFormat';
 import { StatusBadge } from './StatusBadge';
 import { VehicleRowActions } from './VehicleRowActions';
 import { VehicleStatusMenu } from './VehicleStatusMenu';
@@ -121,12 +122,12 @@ export const VehicleDataTable: React.FC<VehicleDataTableProps> = ({
                     <StatusBadge status={v.status} />
                     {!isDriver && <VehicleStatusMenu vehicle={v} onChangeStatus={onChangeStatus} />}
                   </div>
-                  {v.maintenanceDue && (
+                  {(isMaintenanceDue(v) || isMaintenanceDueSoon(v)) && (
                     <span
                       style={{
-                        background: 'rgba(239, 68, 68, 0.15)',
-                        color: '#f87171',
-                        border: '1px solid rgba(239, 68, 68, 0.35)',
+                        background: isMaintenanceDue(v) ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                        color: isMaintenanceDue(v) ? '#f87171' : 'var(--accent-amber)',
+                        border: isMaintenanceDue(v) ? '1px solid rgba(239, 68, 68, 0.35)' : '1px solid rgba(245, 158, 11, 0.35)',
                         borderRadius: '4px',
                         fontSize: '0.65rem',
                         fontWeight: 700,
@@ -134,7 +135,7 @@ export const VehicleDataTable: React.FC<VehicleDataTableProps> = ({
                         width: 'fit-content',
                       }}
                     >
-                      ⚠️ Quá hạn BD
+                      {isMaintenanceDue(v) ? '⚠️ Đến hạn BD' : '⚠️ Sắp đến hạn BD'}
                     </span>
                   )}
                 </div>

@@ -309,7 +309,7 @@ export const TripsPage: React.FC = () => {
     try {
       const updated = await vehicleService.returnVehicle(returningVehicle.id, newOdometer, notes);
       if (updated.status === 'MAINTENANCE') {
-        showToast('warning', `Xe ${updated.licensePlate} đã vượt ngưỡng 5.000 km và chuyển sang BẢO DƯỠNG!`);
+        showToast('warning', `Xe ${updated.licensePlate} đã đến hạn bảo dưỡng và được chuyển sang trạng thái BẢO DƯỠNG.`);
       } else {
         showToast('success', `Đã trả xe ${updated.licensePlate} và hoàn tất chuyến đi.`);
       }

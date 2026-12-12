@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Gauge, Mail, Phone, UserCheck, Wrench } from 'lucide-react';
 import { Vehicle, VehicleStatus, User } from '../../../types';
-import { FALLBACK_VEHICLE_IMAGE } from '../utils/vehicleFormat';
+import { FALLBACK_VEHICLE_IMAGE, isMaintenanceDue } from '../utils/vehicleFormat';
 import { StatusBadge } from './StatusBadge';
 import { VehicleRowActions } from './VehicleRowActions';
 import { VehicleStatusMenu } from './VehicleStatusMenu';
@@ -226,8 +226,8 @@ export const VehicleCardGrid: React.FC<VehicleCardGridProps> = ({
                   <span>
                     {v.status === 'MAINTENANCE'
                       ? '⚠️ Xe đang bảo trì kỹ thuật tại Gara'
-                      : v.maintenanceDue
-                      ? '⚠️ Quá hạn kiểm định bảo dưỡng (&ge;5.000 km)'
+                      : isMaintenanceDue(v)
+                      ? '⚠️ Đến hạn bảo dưỡng (≥5.000 km)'
                       : '⚠️ Phương tiện ngừng khai thác'}
                   </span>
                 </div>

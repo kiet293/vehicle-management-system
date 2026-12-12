@@ -16,6 +16,8 @@ import java.time.LocalDateTime;
 @Builder
 public class Vehicle {
 
+    public static final int MAINTENANCE_INTERVAL_KM = 5_000;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -68,4 +70,12 @@ public class Vehicle {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    public int getKmSinceLastMaintenance() {
+        return currentOdometer - lastMaintenanceOdometer;
+    }
+
+    public boolean isMaintenanceDue() {
+        return getKmSinceLastMaintenance() >= MAINTENANCE_INTERVAL_KM;
+    }
 }

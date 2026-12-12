@@ -15,7 +15,7 @@ import { Modal } from '../../../components/common/Modal';
 import { Vehicle, VehicleType, VehicleStatus, User } from '../../../types';
 import { CreateVehicleData, UpdateVehicleData } from '../services/vehicleService';
 import { useToast } from '../../../context/ToastContext';
-import { formatPlate } from '../utils/vehicleFormat';
+import { MAINTENANCE_INTERVAL_KM, formatPlate } from '../utils/vehicleFormat';
 
 interface VehicleFormModalProps {
   isOpen: boolean;
@@ -216,7 +216,7 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
   // Tính khoảng cách bảo dưỡng để cảnh báo tình trạng
   const effectiveOdo = isCreate ? initialOdometer : currentOdometer;
   const kmSinceMaintenance = Math.max(0, effectiveOdo - lastMaintenanceOdometer);
-  const isMaintenanceOverdue = kmSinceMaintenance >= 5000;
+  const isMaintenanceOverdue = kmSinceMaintenance >= MAINTENANCE_INTERVAL_KM;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -432,7 +432,7 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
                   className="form-input mono"
                 />
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                  Chu kỳ bảo dưỡng tiếp theo sẽ được tính sau mỗi 5.000 km.
+                  Chu kỳ bảo dưỡng tiếp theo sẽ được tính sau mỗi {MAINTENANCE_INTERVAL_KM.toLocaleString('vi-VN')} km.
                 </span>
               </div>
             </div>
@@ -569,7 +569,7 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
                     Tình trạng kỹ thuật: QUÁ HẠN BẢO DƯỠNG ĐỊNH KỲ
                   </div>
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '2px' }}>
-                    Xe đã vận hành <strong>{kmSinceMaintenance.toLocaleString('vi-VN')} km</strong> kể từ lần bảo dưỡng gần nhất (vượt định mức 5.000 km). Hệ thống sẽ kích hoạt tính năng gửi mail thông báo sự cố cho chủ xe.
+                    Xe đã vận hành <strong>{kmSinceMaintenance.toLocaleString('vi-VN')} km</strong> kể từ lần bảo dưỡng gần nhất (đã đến định mức {MAINTENANCE_INTERVAL_KM.toLocaleString('vi-VN')} km). Hệ thống sẽ kích hoạt tính năng gửi mail thông báo cho chủ xe.
                   </div>
                 </div>
               </>
@@ -581,7 +581,7 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
                     Tình trạng kỹ thuật: AN TOÀN / ĐẠT CHUẨN KIỂM ĐỊNH
                   </div>
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '2px' }}>
-                    Xe đã đi {kmSinceMaintenance.toLocaleString('vi-VN')} km. Còn lại {Math.max(0, 5000 - kmSinceMaintenance).toLocaleString('vi-VN')} km nữa tới kỳ bảo dưỡng định kỳ tiếp theo.
+                    Xe đã đi {kmSinceMaintenance.toLocaleString('vi-VN')} km. Còn lại {Math.max(0, MAINTENANCE_INTERVAL_KM - kmSinceMaintenance).toLocaleString('vi-VN')} km nữa tới kỳ bảo dưỡng định kỳ tiếp theo.
                   </div>
                 </div>
               </>
