@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="720" viewBox="0 0 560 720">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+    <filter id="shadow2" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect width="560" height="720" fill="#e2e8f0"/>
+  <rect x="30" y="24" width="500" height="672" rx="14" fill="url(#bg2)" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow2)"/>
+
+  <!-- Header -->
+  <rect x="30" y="24" width="500" height="94" rx="14" fill="#1e293b"/>
+  <rect x="30" y="96" width="500" height="22" fill="#1e293b"/>
+  <text x="280" y="62" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#ffffff" letter-spacing="0.5">TRUNG TÂM BẢO DƯỠNG Ô TÔ FORD SERVICE</text>
+  <text x="280" y="86" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#93c5fd">Xưởng dịch vụ ủy quyền • Hotline: 1900 555 888</text>
+  <text x="280" y="108" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#cbd5e1">PHIẾU QUYẾT TOÁN BẢO DƯỠNG &amp; SỬA CHỮA ĐỊNH KỲ</text>
+
+  <!-- Meta Info -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#334155">
+    <text x="58" y="152" font-weight="700" fill="#0f172a">Mã lệnh sửa chữa:</text>
+    <text x="200" y="152" font-family="Consolas, monospace" font-weight="700" fill="#2563eb">RO-2026-600456</text>
+
+    <text x="58" y="178" font-weight="700" fill="#0f172a">Biển số xe:</text>
+    <text x="200" y="178" font-family="Consolas, monospace" font-weight="700" fill="#0f172a">29B-456.78 (Ford Transit)</text>
+
+    <text x="58" y="204" font-weight="700" fill="#0f172a">Tài xế bàn giao:</text>
+    <text x="200" y="204">Phạm Hoàng Bình</text>
+
+    <text x="58" y="230" font-weight="700" fill="#0f172a">Mốc bảo dưỡng:</text>
+    <text x="200" y="230" font-family="Consolas, monospace">60.000 km (Cấp lớn)</text>
+  </g>
+
+  <line x1="56" y1="254" x2="504" y2="254" stroke="#cbd5e1" stroke-dasharray="6,4" stroke-width="1.5"/>
+
+  <!-- Table Header -->
+  <rect x="56" y="270" width="448" height="34" rx="6" fill="#f1f5f9"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#475569">
+    <text x="70" y="292">HẠNG MỤC / PHỤ TÙNG</text>
+    <text x="315" y="292" text-anchor="end">SL</text>
+    <text x="490" y="292" text-anchor="end">THÀNH TIỀN</text>
+  </g>
+
+  <!-- Line Items -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#0f172a">
+    <text x="70" y="330" font-weight="600">Lốp xe Bridgestone Turanza 215/75R16</text>
+    <text x="315" y="330" text-anchor="end" font-family="Consolas, monospace">4</text>
+    <text x="490" y="330" text-anchor="end" font-family="Consolas, monospace">4.800.000 ₫</text>
+
+    <text x="70" y="366" font-weight="600">Dầu động cơ tổng hợp 5W-30 &amp; Lọc dầu</text>
+    <text x="315" y="366" text-anchor="end" font-family="Consolas, monospace">1</text>
+    <text x="490" y="366" text-anchor="end" font-family="Consolas, monospace">1.150.000 ₫</text>
+
+    <text x="70" y="402" font-weight="600">Công bảo dưỡng mốc 60.000 km + cân bằng động</text>
+    <text x="315" y="402" text-anchor="end" font-family="Consolas, monospace">1</text>
+    <text x="490" y="402" text-anchor="end" font-family="Consolas, monospace">550.000 ₫</text>
+  </g>
+
+  <line x1="56" y1="428" x2="504" y2="428" stroke="#cbd5e1" stroke-width="1"/>
+
+  <!-- Totals -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#334155">
+    <text x="275" y="458">Tổng cộng phụ tùng &amp; công thợ:</text>
+    <text x="490" y="458" text-anchor="end" font-family="Consolas, monospace">6.500.000 ₫</text>
+  </g>
+
+  <rect x="56" y="478" width="448" height="56" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="76" y="512" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#92400e">TỔNG THANH TOÁN (ĐÃ VAT)</text>
+  <text x="484" y="514" text-anchor="end" font-family="Consolas, monospace" font-size="22" font-weight="800" fill="#d97706">6.500.000 ₫</text>
+
+  <!-- Stamp -->
+  <g transform="translate(356, 558) rotate(-10)">
+    <rect x="0" y="0" width="136" height="48" rx="8" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="4,2"/>
+    <text x="68" y="23" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#1d4ed8">ĐÃ NGHIỆM THU</text>
+    <text x="68" y="40" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#1e40af">BẢO HÀNH 12 THÁNG</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="58" y="586" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#64748b">Kỹ thuật viên trưởng: Lê Hoàng Nam</text>
+  <text x="58" y="608" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#64748b">Lần bảo dưỡng tiếp theo: 65.000 km</text>
+  <line x1="56" y1="646" x2="504" y2="646" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="280" y="672" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#94a3b8">Chứng từ bảo dưỡng định kỳ • Vehicle Management System</text>
+</svg>
