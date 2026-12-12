@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, AlertTriangle, DollarSign, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Mail, AlertTriangle, DollarSign, CheckCircle2 } from 'lucide-react';
 import { EmailLog } from '../types';
 
 interface EmailStatsCardsProps {
@@ -14,9 +14,9 @@ export const EmailStatsCards: React.FC<EmailStatsCardsProps> = ({ logs }) => {
   const failedCount = logs.filter((l) => l.status === 'FAILED').length;
 
   return (
-    <div className="responsive-kpi-grid">
+    <div className="responsive-kpi-grid-3">
       {/* Total Sent */}
-      <div className="glass-panel" style={{ padding: '1.25rem' }}>
+      <div className="glass-panel" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
             <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
@@ -51,7 +51,7 @@ export const EmailStatsCards: React.FC<EmailStatsCardsProps> = ({ logs }) => {
       </div>
 
       {/* Maintenance Alerts */}
-      <div className="glass-panel" style={{ padding: '1.25rem' }}>
+      <div className="glass-panel" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
             <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
@@ -82,7 +82,7 @@ export const EmailStatsCards: React.FC<EmailStatsCardsProps> = ({ logs }) => {
       </div>
 
       {/* High Cost Alerts */}
-      <div className="glass-panel" style={{ padding: '1.25rem' }}>
+      <div className="glass-panel" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
             <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
@@ -107,39 +107,8 @@ export const EmailStatsCards: React.FC<EmailStatsCardsProps> = ({ logs }) => {
             <DollarSign size={20} />
           </div>
         </div>
-        <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-          Ngưỡng phát hiện khoản chi &gt; 5.000.000 ₫
-        </div>
-      </div>
-
-      {/* System Service Status */}
-      <div className="glass-panel" style={{ padding: '1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div>
-            <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              Cơ Chế Cô Lập Lỗi
-            </div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--accent-emerald)', marginTop: '0.5rem' }}>
-              Fault-Isolated
-            </div>
-          </div>
-          <div
-            style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '10px',
-              background: 'rgba(16, 185, 129, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--accent-emerald)',
-            }}
-          >
-            <ShieldCheck size={20} />
-          </div>
-        </div>
-        <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-          Hỗ trợ JavaMailSender &amp; Gmail SMTP
+        <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+          Ngưỡng phát hiện khoản chi &gt; 5.000.000&nbsp;₫
         </div>
       </div>
     </div>
