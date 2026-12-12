@@ -33,11 +33,23 @@ REPL_USER="${MYSQL_REPL_USER:-repl_user}"
 REPL_PASS="${MYSQL_REPL_PASSWORD:-repl_password}"
 DATABASES="user_db vehicle_db cost_db report_db"
 
+mysql_exec() {
+  local container="$1"
+  shift
+  docker exec -e MYSQL_PWD="${ROOT_PASS}" "${container}" mysql -h 127.0.0.1 -uroot "$@"
+}
+
+mysql_exec_i() {
+  local container="$1"
+  shift
+  docker exec -i -e MYSQL_PWD="${ROOT_PASS}" "${container}" mysql -h 127.0.0.1 -uroot "$@"
+}
+
 wait_for_mysql() {
   local container="$1"
-  echo "[*] Waiting for ${container} to be ready..."
-  for i in $(seq 1 30); do
-    if docker exec "${container}" mysqladmin ping -h localhost -uroot -p"${ROOT_PASS}" --silent >/dev/null 2>&1; then
+  echo "[*] Waiting for ${container} (TCP 127.0.0.1:3306) to be ready..."
+  for i in $(seq 1 45); do
+    if mysql_exec "${container}" -Nse "SELECT 1;" >/dev/null 2>&1; then
       echo "[+] ${container} is ready."
       return 0
     fi
@@ -51,8 +63,8 @@ wait_for_mysql "${MASTER_CONTAINER}"
 wait_for_mysql "${SLAVE_CONTAINER}"
 
 echo "[*] Verifying Master GTID configuration..."
-MASTER_GTID=$(docker exec "${MASTER_CONTAINER}" mysql -uroot -p"${ROOT_PASS}" -Nse "SELECT @@gtid_mode;" 2>/dev/null)
-MASTER_ID=$(docker exec "${MASTER_CONTAINER}" mysql -uroot -p"${ROOT_PASS}" -Nse "SELECT @@server_id;" 2>/dev/null)
+MASTER_GTID=$(mysql_exec "${MASTER_CONTAINER}" -Nse "SELECT @@gtid_mode;")
+MASTER_ID=$(mysql_exec "${MASTER_CONTAINER}" -Nse "SELECT @@server_id;")
 echo "    Master (${MASTER_CONTAINER}) server_id=${MASTER_ID}, gtid_mode=${MASTER_GTID}"
 
 if [[ "${MASTER_GTID}" != "ON" ]]; then
@@ -61,7 +73,7 @@ if [[ "${MASTER_GTID}" != "ON" ]]; then
 fi
 
 echo "[*] Ensuring replication user '${REPL_USER}' exists on Master..."
-docker exec -i "${MASTER_CONTAINER}" mysql -uroot -p"${ROOT_PASS}" 2>/dev/null <<EOSQL
+mysql_exec_i "${MASTER_CONTAINER}" <<EOSQL
 CREATE USER IF NOT EXISTS '${REPL_USER}'@'%' IDENTIFIED BY '${REPL_PASS}';
 ALTER USER '${REPL_USER}'@'%' IDENTIFIED BY '${REPL_PASS}';
 GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO '${REPL_USER}'@'%';
@@ -70,8 +82,9 @@ EOSQL
 
 # Check current Slave replication state (idempotent for CI/CD)
 if [[ "${FORCE_RESYNC}" == "false" ]]; then
-  IO_RUNNING=$(docker exec "${SLAVE_CONTAINER}" mysql -uroot -p"${ROOT_PASS}" -e "SHOW REPLICA STATUS\G" 2>/dev/null | awk '/Replica_IO_Running:/ {print $2}')
-  SQL_RUNNING=$(docker exec "${SLAVE_CONTAINER}" mysql -uroot -p"${ROOT_PASS}" -e "SHOW REPLICA STATUS\G" 2>/dev/null | awk '/Replica_SQL_Running:/ {print $2}')
+  REPL_STATUS=$(mysql_exec "${SLAVE_CONTAINER}" -e "SHOW REPLICA STATUS\G" || true)
+  IO_RUNNING=$(printf '%s\n' "${REPL_STATUS}" | awk '/Replica_IO_Running:/ {print $2}')
+  SQL_RUNNING=$(printf '%s\n' "${REPL_STATUS}" | awk '/Replica_SQL_Running:/ {print $2}')
   if [[ "${IO_RUNNING}" == "Yes" && "${SQL_RUNNING}" == "Yes" ]]; then
     echo "[+] Replication is already healthy (IO=Yes, SQL=Yes). Skipping re-sync (use --force to re-sync)."
     exit 0
@@ -79,7 +92,7 @@ if [[ "${FORCE_RESYNC}" == "false" ]]; then
 fi
 
 echo "[*] Preparing Slave (${SLAVE_CONTAINER}) for initial GTID snapshot..."
-docker exec -i "${SLAVE_CONTAINER}" mysql -uroot -p"${ROOT_PASS}" 2>/dev/null <<EOSQL
+mysql_exec_i "${SLAVE_CONTAINER}" <<EOSQL
 STOP REPLICA;
 RESET REPLICA ALL;
 SET GLOBAL super_read_only = OFF;
@@ -88,19 +101,18 @@ RESET MASTER;
 EOSQL
 
 echo "[*] Streaming consistent GTID snapshot (${DATABASES}) from Master to Slave..."
-docker exec "${MASTER_CONTAINER}" mysqldump \
-  -uroot -p"${ROOT_PASS}" \
+docker exec -e MYSQL_PWD="${ROOT_PASS}" "${MASTER_CONTAINER}" mysqldump \
+  -h 127.0.0.1 -uroot \
   --databases ${DATABASES} \
   --single-transaction \
   --routines \
   --triggers \
   --events \
   --set-gtid-purged=ON \
-  2>/dev/null \
-| docker exec -i "${SLAVE_CONTAINER}" mysql -uroot -p"${ROOT_PASS}" 2>/dev/null
+| mysql_exec_i "${SLAVE_CONTAINER}"
 
 echo "[*] Configuring Replication Source on Slave and starting Replica..."
-docker exec -i "${SLAVE_CONTAINER}" mysql -uroot -p"${ROOT_PASS}" 2>/dev/null <<EOSQL
+mysql_exec_i "${SLAVE_CONTAINER}" <<EOSQL
 SET SESSION sql_log_bin = 0;
 GRANT SELECT ON user_db.* TO '${APP_USER}'@'%';
 GRANT SELECT ON vehicle_db.* TO '${APP_USER}'@'%';
@@ -123,11 +135,11 @@ EOSQL
 sleep 3
 
 echo "[*] Replication status on Slave:"
-docker exec "${SLAVE_CONTAINER}" mysql -uroot -p"${ROOT_PASS}" -e "SHOW REPLICA STATUS\G" 2>/dev/null \
-  | grep -E "Source_Host|Replica_IO_Running|Replica_SQL_Running|Seconds_Behind_Source|Executed_Gtid_Set|Last_IO_Error|Last_SQL_Error"
+REPL_STATUS=$(mysql_exec "${SLAVE_CONTAINER}" -e "SHOW REPLICA STATUS\G")
+printf '%s\n' "${REPL_STATUS}" | grep -E "Source_Host|Replica_IO_Running|Replica_SQL_Running|Seconds_Behind_Source|Executed_Gtid_Set|Last_IO_Error|Last_SQL_Error" || true
 
-IO_RUNNING=$(docker exec "${SLAVE_CONTAINER}" mysql -uroot -p"${ROOT_PASS}" -e "SHOW REPLICA STATUS\G" 2>/dev/null | awk '/Replica_IO_Running:/ {print $2}')
-SQL_RUNNING=$(docker exec "${SLAVE_CONTAINER}" mysql -uroot -p"${ROOT_PASS}" -e "SHOW REPLICA STATUS\G" 2>/dev/null | awk '/Replica_SQL_Running:/ {print $2}')
+IO_RUNNING=$(printf '%s\n' "${REPL_STATUS}" | awk '/Replica_IO_Running:/ {print $2}')
+SQL_RUNNING=$(printf '%s\n' "${REPL_STATUS}" | awk '/Replica_SQL_Running:/ {print $2}')
 
 if [[ "${IO_RUNNING}" == "Yes" && "${SQL_RUNNING}" == "Yes" ]]; then
   echo "[+] SUCCESS: MySQL Master-Slave GTID Replication is UP and running!"
