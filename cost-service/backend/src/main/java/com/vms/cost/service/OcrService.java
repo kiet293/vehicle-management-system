@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -28,7 +29,6 @@ import java.util.*;
 @Slf4j
 public class OcrService {
 
-    private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
 
     @Value("${app.upload.dir:/app/uploads/receipts}")
@@ -152,6 +152,12 @@ public class OcrService {
             }
         }
 
+        // Gemini is an external API and must not receive the user's internal bearer token.
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(5000);
+        requestFactory.setReadTimeout(30000);
+        RestTemplate geminiClient = new RestTemplate(requestFactory);
+
         String jsonResponse = null;
         Exception lastException = null;
 
@@ -160,7 +166,7 @@ public class OcrService {
                     + ":generateContent";
             try {
                 log.info("Attempting Gemini OCR with model: {}", modelName);
-                jsonResponse = restTemplate.postForObject(apiUrl, entity, String.class);
+                jsonResponse = geminiClient.postForObject(apiUrl, entity, String.class);
                 if (jsonResponse != null && !jsonResponse.isEmpty()) {
                     log.info("Gemini OCR succeeded with model: {}", modelName);
                     break;
