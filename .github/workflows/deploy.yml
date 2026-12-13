@@ -94,6 +94,8 @@ jobs:
             {
             set -e
             export GEMINI_API_KEY="$(cat "$HOME/.vms-gemini-key")"
+            echo "Checking recent OCR connection status..."
+            docker logs --tail 200 vms-cost-service 2>&1 | python3 -c 'import re,sys; lines=[l for l in sys.stdin if "Gemini model " in l and " failed:" in l]; [print("OCR model failure:", re.search(r"Gemini model ([^ ]+)",l).group(1), "HTTP "+re.search(r"\b(4\d\d|5\d\d)\b",l).group(1) if re.search(r"\b(4\d\d|5\d\d)\b",l) else "timeout" if "timed out" in l.lower() else "TLS" if "PKIX" in l or "SSL" in l else "connection/other") for l in lines[-8:]]' || true
             APP_DIR="$1"
             eval cd "$APP_DIR"
 
