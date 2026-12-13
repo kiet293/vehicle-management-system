@@ -73,6 +73,7 @@ export const costService = {
     const formData = new FormData();
     formData.append('file', file);
     const res = await apiClient.post<ApiResponse<OcrReceiptResponse>>('/api/costs/ocr/scan-receipt', formData, {
+      timeout: 180000,
       headers: {
         'Content-Type': 'multipart/form-data',
       },

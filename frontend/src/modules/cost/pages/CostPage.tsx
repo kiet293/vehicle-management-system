@@ -238,6 +238,9 @@ export const CostPage: React.FC = () => {
         const res = (err as { response?: { data?: { message?: string } } }).response;
         if (res?.data?.message) msg = res.data.message;
       }
+      if (err && typeof err === 'object' && 'code' in err && (err as { code?: string }).code === 'ECONNABORTED') {
+        msg = 'Quét hóa đơn mất quá nhiều thời gian. Vui lòng thử lại với ảnh rõ và dung lượng nhỏ hơn.';
+      }
       setOcrMessage(msg);
       showToast('error', msg);
     } finally {
