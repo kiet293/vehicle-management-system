@@ -59,6 +59,7 @@ jobs:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY || secrets.EC2_SSH_KEY }}
           VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
           VPS_APP_DIR: ${{ secrets.VPS_APP_DIR || '~/vehicle-management-system' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 
         run: |
           set -e
@@ -81,11 +82,18 @@ jobs:
             exit 1
           fi
 
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Missing GEMINI_API_KEY GitHub secret."
+            exit 1
+          fi
+          printf '%s' "$GEMINI_API_KEY" | ssh -i ~/.ssh/vps_key -p "$VPS_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "$VPS_USER@$VPS_HOST" 'umask 077; cat > "$HOME/.vms-gemini-key"'
+
           echo "Connecting via SSH and deploying to $VPS_APP_DIR..."
           ssh -i ~/.ssh/vps_key -p "$VPS_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "$VPS_USER@$VPS_HOST" bash -s -- "$VPS_APP_DIR" << 'EOF'
             # Parse the whole remote script before Docker starts; commands must not consume the SSH script.
             {
             set -e
+            export GEMINI_API_KEY="$(cat "$HOME/.vms-gemini-key")"
             APP_DIR="$1"
             eval cd "$APP_DIR"
 
