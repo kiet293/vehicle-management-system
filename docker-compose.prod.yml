@@ -1,31 +1,77 @@
 # Production override for VPS deployment
 # Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 
+x-logging: &prod-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   mysql:
     ports: !override []
+    mem_limit: 768m
+    cpus: 1.0
+    logging: *prod-logging
 
   mysql-slave:
     ports: !override []
+    mem_limit: 512m
+    cpus: 0.75
+    logging: *prod-logging
+
+  redis:
+    mem_limit: 192m
+    cpus: 0.25
+    logging: *prod-logging
 
   user-service:
     ports: !override []
+    mem_limit: 512m
+    cpus: 0.5
+    logging: *prod-logging
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
 
   vehicle-service:
     ports: !override []
+    mem_limit: 512m
+    cpus: 0.5
+    logging: *prod-logging
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
 
   cost-service:
     ports: !override []
+    mem_limit: 640m
+    cpus: 0.75
+    logging: *prod-logging
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
 
   email-service:
     ports: !override []
+    mem_limit: 384m
+    cpus: 0.5
+    logging: *prod-logging
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
 
   report-service:
     ports: !override []
+    mem_limit: 512m
+    cpus: 0.75
+    logging: *prod-logging
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
 
   api-gateway:
     ports: !override []
+    mem_limit: 512m
+    cpus: 0.75
+    logging: *prod-logging
     environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
 
   frontend:
@@ -37,5 +83,8 @@ services:
         VITE_API_BASE_URL: ""
     ports: !override
       - "${FRONTEND_PORT:-80}:80"
+    mem_limit: 128m
+    cpus: 0.5
+    logging: *prod-logging
     volumes: !override []
     environment: !override []
