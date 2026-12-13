@@ -60,37 +60,24 @@ public class OcrService {
             throw new BadRequestException("Chỉ chấp nhận file định dạng hình ảnh (JPG, PNG, WEBP) hoặc PDF");
         }
 
-        // 1. Lưu file hóa đơn vào ổ đĩa
-        String savedFileName = saveReceiptFile(file);
-        String receiptImageUrl = (baseUrl != null ? baseUrl : "") + "/api/costs/receipts/" + savedFileName;
-
-        // 2. Kiểm tra API Key từ cấu hình hoặc biến môi trường
         String activeApiKey = resolveApiKey();
 
-        // 3. Trích xuất thông tin qua AI (Gemini Vision) hoặc Fallback
-        OcrReceiptResponse response;
-        if (activeApiKey != null && !activeApiKey.trim().isEmpty() && !activeApiKey.contains("placeholder")) {
-            try {
-                log.info("Processing receipt with Gemini Vision AI (configured model: {})...", geminiModel);
-                response = extractWithGeminiVision(file, activeApiKey);
-                response.setAiExtracted(true);
-                response.setMessage("Trích xuất thông tin hóa đơn thành công bằng Gemini Vision AI");
-            } catch (Exception e) {
-                log.warn("Gemini Vision API extraction failed ({}), falling back to smart rule-based parser.",
-                        e.getMessage());
-                response = fallbackSmartParser(file.getOriginalFilename());
-                response.setAiExtracted(false);
-                response.setMessage(
-                        "Trích xuất thông tin tự động (Gemini API lỗi: " + e.getMessage() + ")");
-            }
-        } else {
-            log.info("GEMINI_API_KEY not configured. Using Smart Rule-based Mock OCR parser for demonstration.");
-            response = fallbackSmartParser(file.getOriginalFilename());
-            response.setAiExtracted(false);
-            response.setMessage("Trích xuất thông tin thành công (Chế độ mô phỏng - Chưa cài đặt GEMINI_API_KEY)");
+        if (activeApiKey == null || activeApiKey.isBlank()) {
+            throw new BadRequestException("OCR chưa được cấu hình API key. Vui lòng liên hệ quản trị viên.");
         }
 
-        response.setReceiptImageUrl(receiptImageUrl);
+        OcrReceiptResponse response;
+        try {
+            response = extractWithGeminiVision(file, activeApiKey);
+            response.setAiExtracted(true);
+            response.setMessage("Trích xuất thông tin hóa đơn thành công bằng Gemini Vision AI");
+        } catch (Exception e) {
+            log.warn("Gemini OCR failed: {}", e.getClass().getSimpleName());
+            throw new BadRequestException("Không thể nhận diện hóa đơn bằng Gemini. Vui lòng thử lại hoặc liên hệ quản trị viên.");
+        }
+
+        String savedFileName = saveReceiptFile(file);
+        response.setReceiptImageUrl((baseUrl != null ? baseUrl : "") + "/api/costs/receipts/" + savedFileName);
         return response;
     }
 
@@ -265,55 +252,6 @@ public class OcrService {
                 .invoiceNumber(invoiceNumber)
                 .description(description)
                 .rawText(cleanJson)
-                .build();
-    }
-
-    /**
-     * Fallback parser thông minh khi không có kết nối Gemini API
-     */
-    private OcrReceiptResponse fallbackSmartParser(String originalFilename) {
-        String lower = originalFilename != null ? originalFilename.toLowerCase() : "";
-
-        BigDecimal amount;
-        CostType costType;
-        String merchantName;
-        String invoiceNumber = "HD" + (100000 + new Random().nextInt(900000));
-        String description;
-        String vehiclePlate = null;
-
-        if (lower.contains("bot") || lower.contains("toll") || lower.contains("ve") || lower.contains("cau_duong")) {
-            amount = new BigDecimal("35000");
-            costType = CostType.TOLL;
-            merchantName = "Trạm thu phí BOT QL1A";
-            description = "Phí qua trạm BOT tự động ePass";
-        } else if (lower.contains("bao_duong") || lower.contains("sua_chua") || lower.contains("garage")
-                || lower.contains("maintenance")) {
-            amount = new BigDecimal("2850000");
-            costType = CostType.MAINTENANCE;
-            merchantName = "Garage Ô tô Trung tâm Dịch vụ AutoCare";
-            description = "Bảo dưỡng định kỳ mốc 20.000km, thay dầu nhớt động cơ và lọc gió";
-        } else if (lower.contains("bao_hiem") || lower.contains("insurance")) {
-            amount = new BigDecimal("8500000");
-            costType = CostType.INSURANCE;
-            merchantName = "Tổng Công ty Bảo hiểm Bảo Việt";
-            description = "Bảo hiểm vật chất xe cơ giới 1 năm";
-        } else {
-            // Mặc định là đổ xăng
-            amount = new BigDecimal("850000");
-            costType = CostType.FUEL;
-            merchantName = "Cửa hàng Xăng dầu Petrolimex Số 15";
-            description = "Đổ xăng RON 95-V tại Petrolimex Số 15";
-            vehiclePlate = "30H-123.45";
-        }
-
-        return OcrReceiptResponse.builder()
-                .amount(amount)
-                .costType(costType)
-                .costDate(LocalDate.now())
-                .vehiclePlate(vehiclePlate)
-                .merchantName(merchantName)
-                .invoiceNumber(invoiceNumber)
-                .description(description)
                 .build();
     }
 
