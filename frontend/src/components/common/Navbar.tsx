@@ -127,15 +127,19 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
   };
 
+  // Notification timestamps without an offset are stored by email-service in UTC.
+  const parseNotificationDate = (value: string) =>
+    new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`);
+
   const formatTimeAgo = (dateStr: string) => {
     try {
-      const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
+      const diff = Math.floor((Date.now() - parseNotificationDate(dateStr).getTime()) / 1000);
       if (diff < 60) return 'Vừa xong';
       if (diff < 3600) return `${Math.floor(diff / 60)} phút`;
       if (diff < 86400) return `${Math.floor(diff / 3600)} giờ`;
       const days = Math.floor(diff / 86400);
       if (days < 7) return `${days} ngày`;
-      return new Date(dateStr).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+      return parseNotificationDate(dateStr).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
     } catch {
       return dateStr;
     }
@@ -159,7 +163,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
     items.forEach((item) => {
       try {
-        const itemTime = new Date(item.createdAt).getTime();
+        const itemTime = parseNotificationDate(item.createdAt).getTime();
         const diffHours = (now.getTime() - itemTime) / (1000 * 60 * 60);
 
         // Mới: Trong vòng 2 giờ qua
